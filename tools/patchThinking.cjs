@@ -24,21 +24,21 @@ function edit(pattern, transform) {
   if (checked.status !== 0) throw Error(`${p}: ${checked.stderr}`);
   replacements.set(p, Buffer.from(source));
 }
-edit(/\/ProviderEventLoggers-BYQSd0eC\.mjs$/, src => patchRunner(src));
-edit(/\/runtimeLayer-CYImUJjW\.mjs$/, src => patchFacade(src));
-edit(/\/server-Cgd9z2nv\.mjs$/, src => patchServer(src));
+edit(/\/ProviderEventLoggers-BiXuSfDf\.mjs$/, src => patchRunner(src));
+edit(/\/runtimeLayer-bHa_wuNB\.mjs$/, src => patchFacade(src));
+edit(/\/server-B8LwMtOy\.mjs$/, src => patchServer(src));
 // Environment-scoped request through the app's authenticated client (Bearer or DPoP, with nonce renewal).
-edit(/\/client\/assets\/utils-Bng1kvMW\.js$/, src => src + '\n' + read('thinking-runtime.inc.js'));
-edit(/\/client\/assets\/ReadOnlyThreadTimeline-DzTmFOfJ\.js$/, src => {
+edit(/\/client\/assets\/utils-BRWZdN09\.js$/, src => src + '\n' + read('thinking-runtime.inc.js'));
+edit(/\/client\/assets\/ReadOnlyThreadTimeline-Cn1GHYeV\.js$/, src => {
   // Separate names from the timeline module's imports avoid its local shadowing.
-  src = ['import { zhTranslateEffect, Uf as zhAtomsFactory, zhOptionToNullable, zhPending, Vu as zhThinkingRegistryContext } from "./utils-Bng1kvMW.js";',
-    'import { t as zhThinkingRuntime } from "./runtime-CerGdK8c.js";',
+  src = ['import { zhTranslateEffect, Jf as zhAtomsFactory, zhOptionToNullable, zhPending, Ku as zhThinkingRegistryContext } from "./utils-BRWZdN09.js";',
+    'import { t as zhThinkingRuntime } from "./runtime-BWxaqwn7.js";',
     'const zhEnvironmentAtoms = zhAtomsFactory(zhThinkingRuntime);', ''].join('\n') + src;
-  src = once(src, '(0,Q.jsx)(zr,{inline:!0,text:(n.entry.detail??s).slice(0,dh),cwd:r.markdownCwd,parseRawHtml:!1,extensions:n.active?mh(i(`Thinking`)):mh(i(`Thought`))})', '(0,Q.jsx)(ZhThinking,{text:n.entry.detail??s,active:n.active,environmentId:r.activeThreadEnvironmentId,threadId:r.threadRef?.threadId,render:text=>(0,Q.jsx)(zr,{inline:!0,text:text.slice(0,dh),cwd:r.markdownCwd,parseRawHtml:!1,extensions:n.active?mh(i(`Thinking`)):mh(i(`Thought`))})})');
-  src = once(src, '(0,Q.jsx)(zr,{inline:!0,text:(n.detail??G).slice(0,dh),cwd:a.markdownCwd,parseRawHtml:!1,extensions:n.toolLifecycleStatus===`inProgress`?mh(o(`Thinking`)):mh(o(`Thought`))})', '(0,Q.jsx)(ZhThinking,{text:n.detail??G,active:n.toolLifecycleStatus===`inProgress`,environmentId:a.activeThreadEnvironmentId,threadId:a.threadRef?.threadId,render:text=>(0,Q.jsx)(zr,{inline:!0,text:text.slice(0,dh),cwd:a.markdownCwd,parseRawHtml:!1,extensions:n.toolLifecycleStatus===`inProgress`?mh(o(`Thinking`)):mh(o(`Thought`))})})');
-  src = once(src, '(0,Q.jsx)(zr,{text:o.text,cwd:e.cwd,threadRef:{environmentId:e.environmentId,threadId:e.projectedItem.sourceThreadId},lineBreaks:!0})', '(0,Q.jsx)(ZhThinking,{text:o.text,environmentId:e.environmentId,threadId:e.projectedItem.sourceThreadId,render:text=>(0,Q.jsx)(zr,{text,cwd:e.cwd,threadRef:{environmentId:e.environmentId,threadId:e.projectedItem.sourceThreadId},lineBreaks:!0})})');
+  src = once(src, '(0,Q.jsx)(qr,{inline:!0,text:jh(n.entry.detail??s),cwd:r.markdownCwd,parseRawHtml:!1,extensions:n.active?Nh(i(`Thinking`)):Nh(i(`Thought`))})', '(0,Q.jsx)(ZhThinking,{text:n.entry.detail??s,active:n.active,environmentId:r.activeThreadEnvironmentId,threadId:r.threadRef?.threadId,render:text=>(0,Q.jsx)(qr,{inline:!0,text:jh(text),cwd:r.markdownCwd,parseRawHtml:!1,extensions:n.active?Nh(i(`Thinking`)):Nh(i(`Thought`))})})');
+  src = once(src, '(0,Q.jsx)(qr,{inline:!0,text:jh(n.detail??te),cwd:a.markdownCwd,parseRawHtml:!1,extensions:n.toolLifecycleStatus===`inProgress`?Nh(o(`Thinking`)):Nh(o(`Thought`))})', '(0,Q.jsx)(ZhThinking,{text:n.detail??te,active:n.toolLifecycleStatus===`inProgress`,environmentId:a.activeThreadEnvironmentId,threadId:a.threadRef?.threadId,render:text=>(0,Q.jsx)(qr,{inline:!0,text:jh(text),cwd:a.markdownCwd,parseRawHtml:!1,extensions:n.toolLifecycleStatus===`inProgress`?Nh(o(`Thinking`)):Nh(o(`Thought`))})})');
+  src = once(src, '(0,Q.jsx)(qr,{text:o.text,cwd:e.cwd,threadRef:{environmentId:e.environmentId,threadId:e.projectedItem.sourceThreadId},lineBreaks:!0})', '(0,Q.jsx)(ZhThinking,{text:o.text,environmentId:e.environmentId,threadId:e.projectedItem.sourceThreadId,render:text=>(0,Q.jsx)(qr,{text,cwd:e.cwd,threadRef:{environmentId:e.environmentId,threadId:e.projectedItem.sourceThreadId},lineBreaks:!0})})');
   src = patchExpandedReasoningRenderer(src);
-  src = once(src, '(0,Q.jsx)(zr,{text:s,renderInsights:!0,cwd:m,agentDirectories:h,threadRef:g,isStreaming:_,lineBreaks:v,skills:r.skills,headingLevelOffset:3,onUseArtifactTemplate:r.onUseArtifactTemplate,onRunShellCommand:r.onRunShellCommand,onImageExpand:r.onImageExpand})', '(0,Q.jsx)(ZhThinking,{kind:"response",text:s,active:_,environmentId:g?.environmentId,threadId:g?.threadId,render:text=>(0,Q.jsx)(zr,{text,renderInsights:!0,cwd:m,agentDirectories:h,threadRef:g,isStreaming:_,lineBreaks:v,skills:r.skills,headingLevelOffset:3,onUseArtifactTemplate:r.onUseArtifactTemplate,onRunShellCommand:r.onRunShellCommand,onImageExpand:r.onImageExpand})})');
+  src = once(src, '(0,Q.jsx)(qr,{text:s,renderInsights:!0,cwd:m,agentDirectories:h,threadRef:g,isStreaming:_,streamingId:v,lineBreaks:y,skills:r.skills,headingLevelOffset:3,onUseArtifactTemplate:r.onUseArtifactTemplate,onRunShellCommand:r.onRunShellCommand,onImageExpand:r.onImageExpand})', '(0,Q.jsx)(ZhThinking,{kind:"response",text:s,active:_,environmentId:g?.environmentId,threadId:g?.threadId,render:text=>(0,Q.jsx)(qr,{text,renderInsights:!0,cwd:m,agentDirectories:h,threadRef:g,isStreaming:_,streamingId:v,lineBreaks:y,skills:r.skills,headingLevelOffset:3,onUseArtifactTemplate:r.onUseArtifactTemplate,onRunShellCommand:r.onRunShellCommand,onImageExpand:r.onImageExpand})})');
   return src + '\n' + read('thinking-request.inc.js') + '\n' + bundleMarkdownParser() + '\n' + read('response-markdown.inc.js') + '\n' + read('thinking-client.inc.js');
 });
 writeArchive(input, output, replacements);
