@@ -9,13 +9,13 @@ const { patchExpandedReasoningRenderer } = require('./patchThinkingRender.cjs');
 const { readArchive } = require('./asarRewrite');
 const acorn = require('acorn');
 const walk = require('acorn-walk');
-const patchedServer = path.join(__dirname, '../builds/0.1.12/zh-release/server.asar');
+const patchedServer = process.env.T3_ZH_TEST_SERVER_ASAR ?? path.join(__dirname, '../builds/0.1.13/zh-release/server.asar');
 
-const expandedEntryRenderer = 'e=e=>(0,Q.jsx)(zr,{className:`text-foreground`,text:e.detail??``,cwd:r.markdownCwd,threadRef:r.threadRef??void 0,skills:r.skills,isStreaming:s(e),headingLevelOffset:3,onUseArtifactTemplate:r.onUseArtifactTemplate,onImageExpand:r.onImageExpand,lineBreaks:!0},e.id),';
+const expandedEntryRenderer = 'e=e=>(0,Q.jsx)(qr,{className:`text-foreground`,text:e.detail??``,cwd:r.markdownCwd,threadRef:r.threadRef??void 0,skills:r.skills,isStreaming:s(e),streamingId:e.id,headingLevelOffset:3,onUseArtifactTemplate:r.onUseArtifactTemplate,onImageExpand:r.onImageExpand,lineBreaks:!0},e.id),';
 
 test('翻譯服務將所屬專案交給文字產生服務', { skip: !fs.existsSync(patchedServer), timeout: 10000 }, () => {
   const archive = readArchive(patchedServer);
-  const entries = archive.files.filter(([name]) => /\/runtimeLayer-CYImUJjW\.mjs$/.test(name));
+  const entries = archive.files.filter(([name]) => /\/runtimeLayer-bHa_wuNB\.mjs$/.test(name));
   assert.equal(entries.length, 1);
   const source = archive.read(entries[0][1]).toString('utf8');
   const ast = acorn.parse(source, { ecmaVersion: 'latest', sourceType: 'module' });
@@ -186,6 +186,6 @@ test('展開的思考正文進入翻譯元件，並以原 Markdown renderer 顯�
   const patched = patchExpandedReasoningRenderer(`function Pz(){${expandedEntryRenderer}}`);
   assert.ok(patched.includes('e=>e.itemType===`reasoning`?(0,Q.jsx)(ZhThinking,'));
   assert.ok(patched.includes('active:s(e),environmentId:r.threadRef?.environmentId,threadId:r.threadRef?.threadId'));
-  assert.ok(patched.includes('render:text=>(0,Q.jsx)(zr,{className:`text-foreground`,text,'));
-  assert.ok(patched.includes('},e.id):(0,Q.jsx)(zr,{'));
+  assert.ok(patched.includes('render:text=>(0,Q.jsx)(qr,{className:`text-foreground`,text,'));
+  assert.ok(patched.includes('},e.id):(0,Q.jsx)(qr,{'));
 });

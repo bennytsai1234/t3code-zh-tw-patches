@@ -2,7 +2,7 @@
 
 對官方 T3 Code 的兩份程式包（`app.asar`、`server.asar`）套用外觀修正、思考與回覆翻譯及繁體中文。同版本的 Linux 伺服器（npm `t3`）另由 `buildLinux.cjs` 建置。補丁只支援一個官方版本，寫在 `README.md` 開頭；安裝方式與使用者看得到的行為以 README 為準。
 
-本專案直接在 `main` 開發、提交及推送，不另開工作分支。
+每次跟版從獨立分支開始，建置與驗證後送進本倉庫的 PR；不要把未驗證的更新推到 `main`。
 
 ## 建置流程
 
@@ -21,6 +21,8 @@
 `node tools/buildLinux.cjs <linux-orig> <windows-orig> <windows-zh-release> <輸出>` 要先有 Windows 建置。Linux 的 `t3` 是 Node 單一執行檔，整個伺服器是內嵌的一個模組 `binMain.mjs`（`seaAsset.cjs` 找出位置）：所有模組合成一檔，延遲初始化的模組宣告集中在最上層 `var`、內容多縮排一格。`serverThinking.cjs` 的接點容許這兩種排法，插入的程式寫 Windows 的名稱，`buildLinux.cjs` 的 `names` 對照表換成 Linux 的名稱並檢查都是最上層宣告。改完刪掉等量的 `// src/…` 路徑註解、補空白，長度不變，執行檔其他位元不動。前端與 Windows 官方前端逐檔相同才沿用 Windows 的 zh-release。安裝與還原用 `installLinux.cjs`，在 Linux 電腦上執行，用法見 README。
 
 ## 移植到新版
+
+只跟上游正式桌面版（不跟 nightly 或行動 beta）。更新前先核對上游標籤；重建可用 `bash tools/rebuild-release.sh`。建置通過不代表已安裝到正式電腦；保留上一個可用版本與還原方式。
 
 上游每次發版都會重新壓縮前端，模組檔名與壓縮後的變數名稱整批改變。暫存檔放 `work/<版本>/`（不進 Git）。每一步做到條件成立再往下：
 

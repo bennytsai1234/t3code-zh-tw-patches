@@ -1,0 +1,17 @@
+{
+  "Stop all devices": "停止所有裝置",
+  "Scroll each part to read all of it.": "捲動各區段即可閱讀完整內容。",
+  "Scroll to read all of it.": "捲動即可閱讀完整內容。",
+  "{count, plural, one {{speaker} · {count} character} other {{speaker} · {count} characters}}": "{count, plural, other {{speaker} · {count} 個字元}}",
+  "Configured hook": "已設定的掛鉤",
+  "{count, plural, one {Show {count} more image attachment} other {Show {count} more image attachments}}": "{count, plural, other {再顯示 {count} 張圖片附件}}",
+  "{terminalLabel} line {lineStart}": "{terminalLabel} 第 {lineStart} 行",
+  "The Android SDK is installed, but no Android device was found. Connect a phone with USB debugging on, or create a virtual device in Android Studio → Device Manager.": "已安裝 Android SDK，但找不到 Android 裝置。請連接已啟用 USB 偵錯的手機，或在 Android Studio → Device Manager 建立虛擬裝置。",
+  "Save it to open in an app that supports this format.": "儲存後，可用支援此格式的應用程式開啟。",
+  "{count, plural, one {{count} merge loaded} other {{count} merges loaded}}": "{count, plural, other {已載入 {count} 次合併}}",
+  "{omitted, plural, one {{environment}: {count} more result.} other {{environment}: {count} more results.}}": "{omitted, plural, other {{environment}：另有 {count} 筆結果。}}",
+  "{count, selectordinal, one {{count}st try} two {{count}nd try} few {{count}rd try} other {{count}th try}}": "{count, selectordinal, other {第 {count} 次嘗試}}",
+  "Queued for {pool}": "正在等候 {pool}",
+  " more in Linked items": " 個，請見連結項目",
+  "Google account and Gemini Enterprise use your existing plan. Gemini API key and Agent Platform charge per use to your key or Google Cloud project.": "Google 帳戶與 Gemini Enterprise 使用你現有的方案。Gemini API 金鑰與 Agent Platform 依用量計費，費用計入你的金鑰或 Google Cloud 專案。"
+}

@@ -39,14 +39,14 @@ for (const [file, entry] of archive.files) {
     const callee = src.slice(call.callee.start, call.callee.end);
     if (!/\.jsxs?\)?$/.test(callee)) return;
     const value = node.value;
-    if ((key === 'children' && /\/SettingsPanels-Dcoqotsv\.js$/.test(file) && ['Identifier', 'MemberExpression'].includes(value.type)) ||
+    if ((key === 'children' && /\/SettingsPanels-C65pl5Ov\.js$/.test(file) && ['Identifier', 'MemberExpression'].includes(value.type)) ||
         (key !== 'children' && ['Identifier','MemberExpression'].includes(value.type)) ||
         (value.type === 'MemberExpression' && ['label', 'displayLabel', 'optionLabel', 'effortLabel', 'title', 'description'].includes(value.property.name))) {
       edits.push({ start: value.start, end: value.end, text: `zhDisplayLabel(${src.slice(value.start, value.end)})` });
     }
   });
   // These two getters are the picker library's item-to-label interface, not option values.
-  if (/\/ProviderModelPicker-Tx_dd0AL\.js$/.test(file)) {
+  if (/\/ProviderModelPicker-l8c5zbMp\.js$/.test(file)) {
     const getters = [...src.matchAll(/function (?:gn|_n)\(e\)\{return e\.(?:label|fullLabel)\}/g)];
     if (getters.length !== 2) throw Error('找不到模型選擇器的兩個標籤函式。');
     for (const match of getters) {
@@ -56,7 +56,7 @@ for (const [file, entry] of archive.files) {
     }
     pinned.delete('picker');
   }
-  if (/\/utils-Bng1kvMW\.js$/.test(file)) {
+  if (/\/utils-BRWZdN09\.js$/.test(file)) {
     const from = 'let{label:h}=m,g=n.provider===`codex`';
     if (src.split(from).length !== 2) throw Error('找不到模型選項的最終顯示標籤。');
     const start = src.indexOf(from);
@@ -81,14 +81,14 @@ for (const [file, entry] of archive.files) {
     }
     pinned.delete('main');
   }
-  if (/\/network-IO1fFe6J\.js$/.test(file)) {
+  if (/\/network-DUK9MIbu\.js$/.test(file)) {
     const from = 'language:x.pipe(A(h(\x60en\x60)))';
     if (src.split(from).length !== 2) throw Error('找不到用戶端的預設語系設定。');
     const start = src.indexOf(from);
     edits.push({ start, end: start + from.length, text: 'language:x.pipe(A(h(\x60system\x60)))' });
     pinned.delete('network');
   }
-  if (/\/ThreadRouteView-jIIdWstE\.js$/.test(file)) {
+  if (/\/ThreadRouteView-CBonv_3i\.js$/.test(file)) {
     const from = 'className:\x60max-w-24 truncate\x60,children:d';
     if (src.split(from).length !== 2) throw Error('找不到輸入框的模型思考程度標籤。');
     const start = src.indexOf(from);

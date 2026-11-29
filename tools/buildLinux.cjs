@@ -14,8 +14,8 @@ const { findServerModule } = require('./seaAsset.cjs');
 
 const [linuxOrig, windowsOrig, windowsRelease, destination] = process.argv.slice(2);
 if (!destination) throw Error('Usage: node tools/buildLinux.cjs <linux-orig> <windows-orig> <windows-zh-release> <output-directory>');
-const supported = '0.1.12';
-const officialT3 = '9ee30165e321c20521df68c7de1614759369aecf00d33077ee1d367fe50858cf';
+const supported = '0.1.13';
+const officialT3 = '415c2e0f47a7932e620c4f0e32cda42b2dbf4553ee5bf4451a1836bf1f4f8977';
 // Windows server.asar name -> name in the Linux bundle; identical names are listed so they are checked too.
 const names = {
   add$2: 'add$3', gen: 'gen$1', catch_: 'catch_$2', succeed: 'succeed$7', provide$1: 'provide$3',
@@ -98,7 +98,7 @@ for (const [r, buf] of [...releaseClient].sort(([a], [b]) => (a < b ? -1 : 1))) 
   lines.push(`${sha256(buf)}  client/${r}`);
 }
 fs.writeFileSync(path.join(output, 'SHA256SUMS'), `${sha256(t3)}  t3\n${lines.join('\n')}\n`);
-fs.writeFileSync(path.join(output, 'patch-manifest.json'), JSON.stringify({ version: supported, platform: 'linux-x64', upstreamCommit: 'ca81b7b97a1c', official: { t3: officialT3 }, hashes: { t3: sha256(t3) } }, null, 2) + '\n');
+fs.writeFileSync(path.join(output, 'patch-manifest.json'), JSON.stringify({ version: supported, platform: 'linux-x64', upstreamCommit: 'bc0f04da94f6', official: { t3: officialT3 }, hashes: { t3: sha256(t3) } }, null, 2) + '\n');
 console.log(`伺服器程式：移除 ${removed} 行路徑註解騰出空間，長度維持 ${size} 位元組，通過 V8 語法檢查與名稱檢查。`);
 console.log(`前端：${linuxClient.length} 個檔案與 Windows 官方前端相同，已換成繁中版。`);
 console.log(`已建置 ${output}`);
