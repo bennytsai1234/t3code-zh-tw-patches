@@ -29,6 +29,31 @@ test('內附解析器：遺失粗體標記仍拒絕譯文', { timeout: 10000 }, 
   assert.throws(() => prepared.restore(translation.replace(/⟦T3ZH0X\d+⟧/, '')), /未保留回覆格式/);
 });
 
+test('表格分隔符共用標記，保留表格、對話連結與行內程式碼', () => {
+  const original = [
+    'Read [the task](t3-thread://v2/demo/thread).',
+    '',
+    '| Item | Before | After |',
+    '| --- | --- | --- |',
+    '| Link | Use `old` | Open `new` |',
+    '| Timer | Always active | Wait for input |',
+    '',
+    'Run the checks.'
+  ].join('\n');
+  const prepared = harness(async () => {}, bundledParser).prepare(original);
+  assert.equal(prepared.input.match(/⟦T3ZH0X\d+⟧/g).length, 16);
+  assert.match(prepared.input, /Item⟦T3ZH0X\d+⟧Before⟦T3ZH0X\d+⟧After⟦T3ZH0X\d+⟧Link/);
+  const translations = [
+    ['Read ', '閱讀'], ['the task', '任務'], ['Item', '項目'], ['Before', '調整前'], ['After', '調整後'],
+    ['Link', '連結'], ['Use ', '使用'], ['Open ', '開啟'], ['Timer', '計時器'],
+    ['Always active', '持續計時'], ['Wait for input', '等待操作'], ['Run the checks.', '執行檢查。']
+  ];
+  const translate = value => translations.reduce((result, [from, to]) => result.replace(from, to), value);
+  const reply = translate(prepared.input);
+  assert.equal(prepared.restore(reply), translate(original));
+  assert.throws(() => prepared.restore(reply.replace('持續計時', '持續 | 計時')), /未保留回覆格式/);
+});
+
 const source = '# Read the report\n\nUse `npm test` and [manual](https://example.com).\n\n```js\nconsole.log("secret");\n```\n\nOpen src/app.js.';
 function fixtureTree(value) {
   function text(fragment, from = 0) {
@@ -161,7 +186,7 @@ test('正文的可讀文字以漢字較多時略過，英文較多或同數時�
   const parser = value => ({ type: 'root', children: [{ type: 'text', position: { start: { offset: 0 }, end: { offset: value.length } } }] });
   const calls = [];
   const h = harness(async (...args) => { calls.push(args); return { translation: args[3] }; }, parser);
-  for (const text of ['已完成 API 驗證。', '123 😀', '日本語の説明 API', 'API 已完成驗證。', '𠮷字 A']) {
+  for (const text of ['已完成 API 驗證。', '123 😀', '日本語資料', 'API 已完成驗證。', '𠮷字 A']) {
     assert.equal(h.render(text, true), text);
     assert.equal(h.render(text), text);
   }
@@ -171,6 +196,45 @@ test('正文的可讀文字以漢字較多時略過，英文較多或同數時�
   for (const text of translated) h.render(text);
   await h.settle();
   assert.equal(calls.length, translated.length);
+});
+
+test('思考與回覆翻譯含假名的日文，保留程式碼和連結並可切回原文', async () => {
+  const source = '日本語の[説明](https://example.com/ガイド)を読んで、`確認()`を実行します。';
+  const expected = '閱讀日文[說明](https://example.com/ガイド)，然後執行`確認()`。';
+  const protectedSample = '請查看 `カタカナ()`、/資料/ガイド.txt 和 [說明](https://example.com/ガイド)。';
+  const calls = [];
+  const h = harness(async (...args) => {
+    const input = args[3];
+    calls.push(input);
+    return { translation: input.replace('日本語の', '閱讀日文').replace('説明', '說明')
+      .replace('を読んで、', '，然後執行').replace('を実行します。', '。') };
+  }, bundledParser);
+
+  for (const sample of ['日本語の説明 API', 'テスト結果', 'ﾃｽﾄ結果']) {
+    assert.equal(h.prepare(sample).needsTranslation, true, sample);
+  }
+  assert.equal(h.prepare(protectedSample).needsTranslation, false);
+
+  for (const kind of ['thinking', 'response']) {
+    assert.equal(h.render(source, true, kind), source);
+    assert.equal(h.render(protectedSample, false, kind), protectedSample);
+  }
+  await h.settle();
+  assert.equal(calls.length, 0);
+  for (const kind of ['thinking', 'response']) h.render(source, false, kind);
+  await h.settle();
+  assert.equal(calls.length, 2);
+  assert.equal(calls[1].includes('https://example.com/ガイド'), false);
+  assert.equal(calls[1].includes('確認()'), false);
+  for (const kind of ['thinking', 'response']) {
+    const result = h.render(source, false, kind);
+    assert.equal(result.props.children[0], expected);
+    const toggle = result.props.children[1].props.children[0];
+    assert.equal(toggle.props.children, '查看原文');
+    toggle.props.onClick({ stopPropagation() {} });
+    assert.equal(h.render(source, false, kind).props.children[0], source);
+    toggle.props.onClick({ stopPropagation() {} });
+  }
 });
 
 test('判定排除受保護的路徑、網址與程式碼', () => {

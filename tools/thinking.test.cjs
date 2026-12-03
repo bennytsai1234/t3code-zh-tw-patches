@@ -114,7 +114,7 @@ test('串流中的思考不呼叫模型；完成後多個顯示位置只翻譯�
   assert.deepEqual(calls[0], [null, 'env-1', 'thread-1', 'Read the file first.']);
   const result = h.render('Read the file first.');
   assert.equal(result.props.children[0], '先讀取檔案。');
-  assert.equal(result.props.children[1].props.children[0].props.children, '查看英文原文');
+  assert.equal(result.props.children[1].props.children[0].props.children, '查看原文');
 });
 test('成功譯文保存至本機資料庫；重載元件後命中快取且不再呼叫模型', async () => {
   const values = new Map();
