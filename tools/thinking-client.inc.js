@@ -111,7 +111,7 @@ function ZhThinking({ text, active = false, environmentId, threadId, render, kin
   const controls = [];
   if (entry?.status === "done") controls.push((0,Q.jsx)("button", {
     type: "button", className: "text-xs underline", onClick: e => { e.stopPropagation(); setOriginal(v => !v); },
-    children: original ? "查看繁體翻譯" : kind === "response" ? "查看原文" : "查看英文原文"
+    children: original ? "查看繁體翻譯" : "查看原文"
   }, "toggle"));
   else if (entry?.status === "error") controls.push((0,Q.jsxs)("span", { children: [entry.error, " ", (0,Q.jsx)("button", {
     type: "button", className: "text-xs underline", onClick: e => { e.stopPropagation(); zhThinkingResults.delete(key); retry(); }, children: "重試翻譯"

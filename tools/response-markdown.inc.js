@@ -23,7 +23,8 @@ function zhPrepareResponse(text) {
   }
   function walk(node) {
     const start = node.position?.start?.offset, end = node.position?.end?.offset;
-    if (Number.isInteger(start) && Number.isInteger(end) && start >= 0 && end <= text.length && start <= end) {
+    // Keep adjacent table separators together. Text ranges already split cells, and inline nodes keep their own boundaries.
+    if (node.type !== "tableRow" && node.type !== "tableCell" && Number.isInteger(start) && Number.isInteger(end) && start >= 0 && end <= text.length && start <= end) {
       boundaries.add(start);
       boundaries.add(end);
     }
@@ -105,11 +106,12 @@ function zhPrepareResponse(text) {
     cursor = end;
   }
   protectRange(cursor, text.length);
+  const hasKana = /(?=\p{Letter})[\p{Script=Hiragana}\p{Script=Katakana}]/u.test(prose);
   const englishLetters = prose.match(/[A-Za-z]/g)?.length ?? 0;
   const hanCharacters = prose.match(/\p{Script=Han}/gu)?.length ?? 0;
   return {
     input,
-    needsTranslation: englishLetters > 0 && englishLetters >= hanCharacters,
+    needsTranslation: hasKana || (englishLetters > 0 && englishLetters >= hanCharacters),
     restore(translation) {
       const pattern = new RegExp(`${prefix}\\d+⟧`, "g");
       const found = translation.match(pattern) ?? [];
