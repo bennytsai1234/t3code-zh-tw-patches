@@ -78,6 +78,17 @@ systemctl --user restart t3code
 
 Linux 伺服器不會自動更新，只有在介面按「更新伺服器」或執行 `t3 update` 才會換版。換版後服務改跑新版本資料夾，補丁隨之失效，所以要先照 AGENTS.md 移植新版補丁再更新。
 
+## 跟上游更新
+
+本補丁只支援一個官方桌面版本（寫在本檔開頭），上游發新版後補丁會失效，需要移植。完整步驟與每個接點的找法在 [AGENTS.md](AGENTS.md)，流程摘要：
+
+1. 從獨立分支開始；只跟官方正式桌面版，不跟 nightly 或行動 beta。
+2. 下載新版官方 Windows 安裝檔與 Linux 壓縮檔、核對雜湊，把兩份程式包放進 `builds/<版本>/orig`，Linux 執行檔放進 `builds/<版本>/linux-orig`（`bash tools/rebuild-release.sh` 會自動做這一步，但只認 `tools/build.cjs` 已鎖定的版本）。
+3. 把 `tools/` 內的版本與雜湊鎖定改成新版（清單見 AGENTS.md），用 `tools/extractClient.cjs` 解出新舊前端，對照壓縮後被改掉的名稱，直到 `node tools/build.cjs` 不再停住。
+4. 用 `tools/newStrings.cjs` 列出新版新增的字串，補進 `translations/client/` 新編號檔。
+5. 執行 `npm test --prefix tools`（36 項須全數通過）、建置 Linux 版，並在獨立資料夾跑測試伺服器實測。
+6. 通過後送 PR；安裝到正式電腦前先通知使用者關閉 T3 Code，Linux 伺服器重啟前確認沒有對話在跑。
+
 ## 思考與回覆翻譯行為
 
 - 使用所屬專案有效設定中的「文字產生模型」（未覆寫時用環境的設定），沿用 T3 Code 的供應商登入，與該供應商共用額度。
