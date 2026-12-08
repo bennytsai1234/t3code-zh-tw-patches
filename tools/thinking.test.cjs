@@ -6,7 +6,7 @@ const path = require('path');
 const { webcrypto } = require('node:crypto');
 const { TextEncoder } = require('node:util');
 const { patchExpandedReasoningRenderer } = require('./patchThinkingRender.cjs');
-const { serverNames } = require('./serverThinking.cjs');
+const { serverNames, fitLength } = require('./serverThinking.cjs');
 const { readArchive } = require('./asarRewrite');
 const acorn = require('acorn');
 const walk = require('acorn-walk');
@@ -129,6 +129,17 @@ function mockIndexedDB(values) {
     }
   };
 }
+test('Linux 長度調整只刪不會讓前後字詞相連的 @__PURE__ 註記，再補空白', () => {
+  const tokens = src => [...acorn.tokenizer(src, { ecmaVersion: 'latest', sourceType: 'module' })].map(t => `${t.type.label}:${t.value ?? ''}`);
+  const patched = 'function f(){return/* @__PURE__ */g()}const a=/* @__PURE__ */ new Map,b=x(/* @__PURE__ */h());';
+  const size = Buffer.byteLength(patched) - 20;
+  const { src, removed } = fitLength(patched, size);
+  assert.equal(removed, 2);
+  assert.equal(Buffer.byteLength(src), size);
+  assert.match(src, /return\/\* @__PURE__ \*\/g\(\)/);
+  assert.deepEqual(tokens(src), tokens(patched));
+});
+
 test('串流中的思考不呼叫模型；完成後多個顯示位置只翻譯一次，保留原文切換', async () => {
   const calls = [];
   const h = harness(async (...args) => { calls.push(args); return { translation: '先讀取檔案。' }; });

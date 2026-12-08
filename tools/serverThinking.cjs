@@ -144,6 +144,8 @@ function fitLength(src, size) {
   while (excess > 0) {
     const range = comments.pop();
     if (!range) throw Error('可移除的 @__PURE__ 註記不足以容納補丁。');
+    // Between two words with no space (`return/* @__PURE__ */f()`), removing it would join them.
+    if (/[\w$]/.test(src[range[0] - 1]) && /[\w$]/.test(src[range[1]])) continue;
     // A following space belongs to the annotation (`/* @__PURE__ */ new Map`) unless it separates two words.
     const to = src[range[1]] === ' ' && !/[\w$]/.test(src[range[0] - 1]) ? range[1] + 1 : range[1];
     kept.push([range[0], to]);
