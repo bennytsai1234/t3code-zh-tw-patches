@@ -4,21 +4,21 @@ const fs = require('fs');
 const vm = require('vm');
 const path = require('path');
 
-// Runs zhTranslateEffect with stand-ins for the runtime module's Effect helpers. The fake tM plays the
+// Runs zhTranslateEffect with stand-ins for the runtime module's Effect helpers. The fake bN plays the
 // attempts the real one makes: it asks url() for each attempt's endpoints, then builds that attempt's request.
 function harness(attempts, fhResult) {
   const seen = { urls: [], requests: [], options: null };
   const done = value => ({ *[Symbol.iterator]() { return value; } });
   const context = vm.createContext({
     URL, JSON, Error, globalThis: {},
-    G: done,
-    Pl: generator => ({ run: () => { const it = generator(); let step = it.next(); while (!step.done) step = it.next(); return step.value; } }),
-    zs: tag => done({ _tag: 'Some', value: tag }),
-    Hc: option => option._tag === 'None',
-    Nv: 'session', rk: 'signer', Ck: 'remote', Gie: class {},
-    ur: () => effect => effect,
-    me: run => ({ run }),
-    tM: options => {
+    M: done,
+    W1: generator => ({ run: () => { const it = generator(); let step = it.next(); while (!step.done) step = it.next(); return step.value; } }),
+    M0: tag => done({ _tag: 'Some', value: tag }),
+    pf: option => option._tag === 'None',
+    Z9: 'session', mM: 'signer', xM: 'remote', qht: class {},
+    P0: () => effect => effect,
+    F1: run => ({ run }),
+    bN: options => {
       seen.options = options;
       for (const origin of attempts) {
         seen.urls.push(options.url({ session: () => origin + 'api/auth/session' }));
@@ -27,7 +27,7 @@ function harness(attempts, fhResult) {
       return { pipe: () => done(fhResult) };
     }
   });
-  vm.runInContext(fs.readFileSync(path.join(__dirname, 'thinking-runtime.inc.js'), 'utf8').replace(/^export /gm, '') + '\nthis.effect = zhTranslateEffect;', context);
+  vm.runInContext(fs.readFileSync(path.join(__dirname, 'thinking-runtime.inc.js'), 'utf8').replace(/^export \{[^}]*\};\n/m, '').replace(/^export /gm, '') + '\nthis.effect = zhTranslateEffect;', context);
   return { context, seen, run: () => context.effect({ httpAuthorization: { _tag: 'Dpop' }, httpBaseUrl: 'https://old.example/' }, 'thread-1', 'Read the file.').run() };
 }
 function fetchStub(status, body) {

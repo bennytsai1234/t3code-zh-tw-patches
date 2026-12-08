@@ -17,7 +17,9 @@ if (matches.length !== 1) throw Error("找不到桌面中文詞庫。");
 const convert = createTaiwanTextConverter();
 src = src.replace(catalog, (_, before, messages, after) => {
   const entries = Object.entries(JSON.parse(messages));
-  const translated = Object.fromEntries(entries.map(([key, value]) => [key, convert(value)]));
+  // A message is text, or an array of text parts and [placeholder] parts.
+  const translateMessage = value => typeof value === "string" ? convert(value) : value.map(part => typeof part === "string" ? convert(part) : part);
+  const translated = Object.fromEntries(entries.map(([key, value]) => [key, translateMessage(value)]));
   return before + JSON.stringify(translated) + after;
 });
 new Function(src.replace(/^#!.*/, "")); // syntax check

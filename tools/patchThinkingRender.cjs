@@ -1,6 +1,8 @@
-// Expanded work log: reasoning rows render e.detail as Markdown directly; route only those through ZhThinking.
-const from = 'e=e=>(0,Q.jsx)(qr,{className:`text-foreground`,text:e.detail??``,cwd:r.markdownCwd,threadRef:r.threadRef??void 0,skills:r.skills,isStreaming:s(e),streamingId:e.id,headingLevelOffset:3,onUseArtifactTemplate:r.onUseArtifactTemplate,onImageExpand:r.onImageExpand,lineBreaks:!0},e.id),';
-const to = 'e=e=>e.itemType===`reasoning`?(0,Q.jsx)(ZhThinking,{text:e.detail??``,active:s(e),environmentId:r.threadRef?.environmentId,threadId:r.threadRef?.threadId,render:text=>(0,Q.jsx)(qr,{className:`text-foreground`,text,cwd:r.markdownCwd,threadRef:r.threadRef??void 0,skills:r.skills,isStreaming:s(e),streamingId:e.id,headingLevelOffset:3,onUseArtifactTemplate:r.onUseArtifactTemplate,onImageExpand:r.onImageExpand,lineBreaks:!0})},e.id):(0,Q.jsx)(qr,{className:`text-foreground`,text:e.detail??``,cwd:r.markdownCwd,threadRef:r.threadRef??void 0,skills:r.skills,isStreaming:s(e),streamingId:e.id,headingLevelOffset:3,onUseArtifactTemplate:r.onUseArtifactTemplate,onImageExpand:r.onImageExpand,lineBreaks:!0},e.id),';
+// Expanded work log: the entry component renders the full detail as Markdown; route only reasoning rows through ZhThinking.
+const markdown = '(0,Z.jsx)(Zs,{className:`text-foreground`,text:f,cwd:i.markdownCwd,threadRef:i.threadRef??void 0,skills:i.skills,isStreaming:r,streamingId:n.id,headingLevelOffset:3,onUseArtifactTemplate:i.onUseArtifactTemplate,onImageExpand:i.onImageExpand,lineBreaks:!0})';
+const from = 'g=f?' + markdown + ':';
+const to = 'g=f?(n.itemType===`reasoning`?(0,Z.jsx)(ZhThinking,{text:f,active:r,environmentId:i.threadRef?.environmentId,threadId:i.threadRef?.threadId,render:text=>' +
+  markdown.replace('text:f,', 'text,') + '}):' + markdown + '):';
 
 function patchExpandedReasoningRenderer(source) {
   const matches = source.split(from).length - 1;

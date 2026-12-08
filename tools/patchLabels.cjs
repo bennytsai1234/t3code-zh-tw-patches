@@ -39,16 +39,16 @@ for (const [file, entry] of archive.files) {
     const callee = src.slice(call.callee.start, call.callee.end);
     if (!/\.jsxs?\)?$/.test(callee)) return;
     const value = node.value;
-    if ((key === 'children' && /\/SettingsPanels-C65pl5Ov\.js$/.test(file) && ['Identifier', 'MemberExpression'].includes(value.type)) ||
+    if ((key === 'children' && /\/SettingsPanels-CjKb4YoN\.js$/.test(file) && ['Identifier', 'MemberExpression'].includes(value.type)) ||
         (key !== 'children' && ['Identifier','MemberExpression'].includes(value.type)) ||
         (value.type === 'MemberExpression' && ['label', 'displayLabel', 'optionLabel', 'effortLabel', 'title', 'description'].includes(value.property.name))) {
       edits.push({ start: value.start, end: value.end, text: `zhDisplayLabel(${src.slice(value.start, value.end)})` });
     }
   });
-  // These two getters are the picker library's item-to-label interface, not option values.
-  if (/\/ProviderModelPicker-l8c5zbMp\.js$/.test(file)) {
-    const getters = [...src.matchAll(/function (?:gn|_n)\(e\)\{return e\.(?:label|fullLabel)\}/g)];
-    if (getters.length !== 2) throw Error('找不到模型選擇器的兩個標籤函式。');
+  // These getters only turn selected items into the trigger and summary text, not option values.
+  if (/\/ProviderModelPicker-B-WZxD6-\.js$/.test(file)) {
+    const getters = [...src.matchAll(/function (?:Dn|On|kn|An)\(e\)\{return e\.(?:label|fullLabel)\}/g)];
+    if (getters.length !== 4) throw Error('找不到模型選擇器的四個標籤函式。');
     for (const match of getters) {
       const value = match[0].includes('e.fullLabel') ? 'e.fullLabel' : 'e.label';
       const start = match.index + match[0].indexOf(value);
@@ -56,45 +56,34 @@ for (const [file, entry] of archive.files) {
     }
     pinned.delete('picker');
   }
-  if (/\/utils-BRWZdN09\.js$/.test(file)) {
-    const from = 'let{label:h}=m,g=n.provider===`codex`';
-    if (src.split(from).length !== 2) throw Error('找不到模型選項的最終顯示標籤。');
-    const start = src.indexOf(from);
-    edits.push({ start, end: start + from.length, text: 'let{label:zhOptionLabel}=m,h=zhDisplayLabel(zhOptionLabel),g=n.provider===`codex`' });
+  if (/\/diffRendering-DymrpUg7\.js$/.test(file)) {
+    const pinnedEdit = (from, text, message) => {
+      if (src.split(from).length !== 2) throw Error(message);
+      const start = src.indexOf(from);
+      edits.push({ start, end: start + from.length, text });
+    };
+    pinnedEdit('let{label:h}=m,g=n.provider===\x60codex\x60', 'let{label:zhOptionLabel}=m,h=zhDisplayLabel(zhOptionLabel),g=n.provider===\x60codex\x60', '找不到模型選項的最終顯示標籤。');
     // The helper returns the server's option label for the composer trigger, menu rows and summaries; display-only.
-    const trigger = 'return e.options.find(e=>e.id===r)?.label??';
-    if (src.split(trigger).length !== 2) throw Error('找不到選項標籤的回傳位置。');
-    const triggerStart = src.indexOf(trigger);
-    edits.push({ start: triggerStart, end: triggerStart + trigger.length, text: 'return zhDisplayLabel(e.options.find(e=>e.id===r)?.label)??' });
+    pinnedEdit('return e.options.find(e=>e.id===r)?.label??', 'return zhDisplayLabel(e.options.find(e=>e.id===r)?.label)??', '找不到選項標籤的回傳位置。');
+    pinnedEdit('zh:\x60中文（简体）\x60', 'zh:\x60繁體中文\x60', '找不到官方中文語系標籤。');
+    // Traditional Chinese system locales fall back to the zh catalog, which the build converts to Taiwan usage.
+    pinnedEdit('return a||q1t.test(n)?a:t.find(e=>e.toLowerCase()===r)}', 'return a??t.find(e=>e.toLowerCase()===r)}', '找不到系統語系比對位置。');
+    pinnedEdit('language:L.pipe(W(M(\x60en\x60)))', 'language:L.pipe(W(M(\x60system\x60)))', '找不到用戶端的預設語系設定。');
     pinned.delete('utils');
+    pinned.delete('main');
+    pinned.delete('network');
   }
-  if (/\/messages-Du1c-VEy\.js$/.test(file)) {
-    const localeLabel = 'zh:`中文（简体）`';
-    const localeMatch = 'var na=/^zh[-_](hant|tw|hk|mo)\\b/;function ra(e,t){let n=e.trim().toLowerCase(),r=n.split(/[-_]/)[0],i=t.find(e=>e.toLowerCase()===n);return i||na.test(n)?i:t.find(e=>e.toLowerCase()===r)}';
+  if (/\/ThreadRouteView-D9vnULoe\.js$/.test(file)) {
     for (const [from, text] of [
-      [localeLabel, 'zh:`繁體中文`'],
-      [localeMatch, 'function ra(e,t){let n=e.trim().toLowerCase(),r=n.split(/[-_]/)[0];return t.find(e=>e.toLowerCase()===n)??t.find(e=>e.toLowerCase()===r)}']
+      ['className:\x60max-w-24 truncate\x60,children:f}', 'className:\x60max-w-24 truncate\x60,children:zhDisplayLabel(f)}'],
+      ['className:\x60max-w-24 truncate text-xs\x60,children:m}', 'className:\x60max-w-24 truncate text-xs\x60,children:zhDisplayLabel(m)}']
     ]) {
-      if (src.split(from).length !== 2) throw Error('找不到官方中文語系標籤或系統語系比對位置。');
+      if (src.split(from).length !== 2) throw Error('找不到輸入框的模型選項標籤。');
       const start = src.indexOf(from);
       edits.push({ start, end: start + from.length, text });
     }
-    pinned.delete('main');
-  }
-  if (/\/network-DUK9MIbu\.js$/.test(file)) {
-    const from = 'language:x.pipe(A(h(\x60en\x60)))';
-    if (src.split(from).length !== 2) throw Error('找不到用戶端的預設語系設定。');
-    const start = src.indexOf(from);
-    edits.push({ start, end: start + from.length, text: 'language:x.pipe(A(h(\x60system\x60)))' });
-    pinned.delete('network');
-  }
-  if (/\/ThreadRouteView-CBonv_3i\.js$/.test(file)) {
-    const from = 'className:\x60max-w-24 truncate\x60,children:d';
-    if (src.split(from).length !== 2) throw Error('找不到輸入框的模型思考程度標籤。');
-    const start = src.indexOf(from);
-    edits.push({ start, end: start + from.length, text: 'className:\x60max-w-24 truncate\x60,children:zhDisplayLabel(d)' });
     // Heading of the model menu's effort column: the server's option label, e.g. "Reasoning".
-    const heading = 'heading for reasoning effort levels\x60})),t[3]=o?.effort?.descriptor.label,t[4]=o?.others,t[5]=n,t[6]=s):s=t[6];let c;t[7]===s?c=t[8]:(c=(0,$.jsx)(\x60span\x60,{className:\x60text-muted-foreground\x60,children:s})';
+    const heading = 'heading for reasoning effort levels\x60})),t[3]=o,t[4]=n,t[5]=s):s=t[5];let c;t[6]===s?c=t[7]:(c=(0,$.jsx)(\x60span\x60,{className:\x60text-muted-foreground\x60,children:s})';
     if (src.split(heading).length !== 2) throw Error('找不到模型選單的思考程度欄標題。');
     const headingStart = src.indexOf(heading) + heading.length - 'children:s})'.length;
     edits.push({ start: headingStart, end: headingStart + 'children:s'.length, text: 'children:zhDisplayLabel(s)' });

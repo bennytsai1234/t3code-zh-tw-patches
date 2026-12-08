@@ -104,21 +104,21 @@ function ZhThinking({ text, active = false, environmentId, threadId, render, kin
     refresh();
     return () => current.listeners.delete(refresh);
   }, [key, active, needsTranslation, threadId, environmentId, attempt]);
-  if (preparationError) return (0,Q.jsxs)("div", { children: [render(text), (0,Q.jsx)("span", {
+  if (preparationError) return (0,Z.jsxs)("div", { children: [render(text), (0,Z.jsx)("span", {
     className: "mt-2 text-xs text-muted-foreground", children: preparationError
   })] });
   if (!needsTranslation) return render(text);
   const controls = [];
-  if (entry?.status === "done") controls.push((0,Q.jsx)("button", {
+  if (entry?.status === "done") controls.push((0,Z.jsx)("button", {
     type: "button", className: "text-xs underline", onClick: e => { e.stopPropagation(); setOriginal(v => !v); },
     children: original ? "查看繁體翻譯" : "查看原文"
   }, "toggle"));
-  else if (entry?.status === "error") controls.push((0,Q.jsxs)("span", { children: [entry.error, " ", (0,Q.jsx)("button", {
+  else if (entry?.status === "error") controls.push((0,Z.jsxs)("span", { children: [entry.error, " ", (0,Z.jsx)("button", {
     type: "button", className: "text-xs underline", onClick: e => { e.stopPropagation(); zhThinkingResults.delete(key); retry(); }, children: "重試翻譯"
   })] }, "error"));
-  else controls.push((0,Q.jsx)("span", { children: active ? (kind === "response" ? "回覆完成後自動翻譯" : "區塊完成後自動翻譯") : (kind === "response" ? "正在翻譯回覆…" : "正在翻譯思考內容…") }, "pending"));
-  return (0,Q.jsxs)(kind === "response" ? "div" : "span", { className: kind === "response" ? "min-w-0" : "whitespace-normal", children: [
+  else controls.push((0,Z.jsx)("span", { children: active ? (kind === "response" ? "回覆完成後自動翻譯" : "區塊完成後自動翻譯") : (kind === "response" ? "正在翻譯回覆…" : "正在翻譯思考內容…") }, "pending"));
+  return (0,Z.jsxs)(kind === "response" ? "div" : "span", { className: kind === "response" ? "min-w-0" : "whitespace-normal", children: [
     render(!original && entry?.status === "done" ? entry.translation : text),
-    (0,Q.jsx)("span", { className: kind === "response" ? "mt-2 inline-flex gap-2 text-xs text-muted-foreground" : "ml-2 inline-flex gap-2 text-xs text-muted-foreground", children: controls })
+    (0,Z.jsx)("span", { className: kind === "response" ? "mt-2 inline-flex gap-2 text-xs text-muted-foreground" : "ml-2 inline-flex gap-2 text-xs text-muted-foreground", children: controls })
   ] });
 }
