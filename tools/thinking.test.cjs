@@ -6,39 +6,67 @@ const path = require('path');
 const { webcrypto } = require('node:crypto');
 const { TextEncoder } = require('node:util');
 const { patchExpandedReasoningRenderer } = require('./patchThinkingRender.cjs');
+const { serverNames } = require('./serverThinking.cjs');
 const { readArchive } = require('./asarRewrite');
 const acorn = require('acorn');
 const walk = require('acorn-walk');
-const patchedServer = process.env.T3_ZH_TEST_SERVER_ASAR ?? path.join(__dirname, '../builds/0.1.13/zh-release/server.asar');
+const patchedServer = process.env.T3_ZH_TEST_SERVER_ASAR ?? path.join(__dirname, '../builds/0.1.15/zh-release/server.asar');
 
-const expandedEntryRenderer = 'e=e=>(0,Q.jsx)(qr,{className:`text-foreground`,text:e.detail??``,cwd:r.markdownCwd,threadRef:r.threadRef??void 0,skills:r.skills,isStreaming:s(e),streamingId:e.id,headingLevelOffset:3,onUseArtifactTemplate:r.onUseArtifactTemplate,onImageExpand:r.onImageExpand,lineBreaks:!0},e.id),';
+const expandedEntryRenderer = 'g=f?(0,Z.jsx)(Zs,{className:`text-foreground`,text:f,cwd:i.markdownCwd,threadRef:i.threadRef??void 0,skills:i.skills,isStreaming:r,streamingId:n.id,headingLevelOffset:3,onUseArtifactTemplate:i.onUseArtifactTemplate,onImageExpand:i.onImageExpand,lineBreaks:!0}):';
 
-test('翻譯服務將所屬專案交給文字產生服務', { skip: !fs.existsSync(patchedServer), timeout: 10000 }, () => {
+// Runs the route inserted in the built server module with stand-ins for the bundle names it borrows.
+function serverRoute() {
   const archive = readArchive(patchedServer);
-  const entries = archive.files.filter(([name]) => /\/runtimeLayer-bHa_wuNB\.mjs$/.test(name));
-  assert.equal(entries.length, 1);
-  const source = archive.read(entries[0][1]).toString('utf8');
-  const ast = acorn.parse(source, { ecmaVersion: 'latest', sourceType: 'module' });
-  let method;
-  walk.simple(ast, { CallExpression(node) {
-    if (node.callee.type !== 'MemberExpression' || node.callee.object.name !== 'TextGeneration' || node.callee.property.name !== 'of') return;
-    method = node.arguments[0].properties.find(p => p.key?.name === 'translateThinking')?.value;
-  } });
-  assert.ok(method, '找不到文字產生服務的翻譯方法');
+  const read = name => archive.read(archive.files.find(([p]) => p === name)[1]).toString('utf8');
+  const [file] = archive.files.find(([p]) => /^apps\/server\/dist\/server-[\w-]+\.mjs$/.test(p));
+  const source = read(file);
+  const { names } = serverNames(source, specifier => read('apps/server/dist/' + specifier.slice(2)));
+  const ast = acorn.parse(source, { ecmaVersion: 'latest', sourceType: 'module', allowHashBang: true });
+  const statement = ast.body.find(n => n.type === 'VariableDeclaration' && n.declarations[0].id.name === 'layerZhThinkingTranslation');
+  assert.ok(statement, '找不到翻譯路由');
+  const done = value => ({ *[Symbol.iterator]() { return value; } });
+  const seen = { generation: null };
+  const state = { body: { threadId: 'thread-1', text: 'Read the file.' }, project: { _tag: 'Some', value: { workspaceRoot: '/repo' } } };
   const selection = { instanceId: 'codex', model: 'example' };
-  const replacement = { instanceId: 'fallback', model: 'example' };
-  const input = { modelSelection: selection, projectId: 'project-1', text: 'Hello' };
-  const generate = (operation, model, projectId, invoke) => {
-    assert.equal(operation, 'translateThinking');
-    assert.equal(model, selection);
-    assert.equal(projectId, 'project-1');
-    return invoke({ translateThinking: value => value }, replacement);
+  const stand = {
+    add: (method, path, handler) => ({ method, path, handler }),
+    gen: body => ({ body, pipe(...ops) { this.ops = ops; return this; } }),
+    authenticate: scope => done(scope), operateScope: 'operate',
+    HttpServerRequest: done({ get json() { return done(state.body); } }),
+    catchTags: tags => ({ tags }), toResponse: 'toResponse', orElseSucceed: fallback => ({ fallback }),
+    jsonUnsafe: (body, init) => ({ body, init }),
+    ThreadManagementService: done({ getThreadRecords: (threadId, kinds) => done({ thread: { projectId: 'project-1', worktreePath: null }, threadId, kinds }) }),
+    ProjectStoreV2: done({ get: () => done(state.project) }),
+    ServerSettingsService: done({ getSettings: done({ projectSettingsOverrides: {} }) }),
+    resolveProjectSettings: (settings, projectId) => ({ settings: { textGenerationModelSelection: projectId === 'project-1' ? selection : null } }),
+    TextGeneration: done({ generateTranscriptionPostProcessing: input => { seen.generation = input; return done({ transcription: '讀取檔案。' }); } })
   };
-  const translate = vm.runInNewContext('(' + source.slice(method.start, method.end) + ')', { generate });
-  const result = translate(input);
-  assert.equal(result.projectId, 'project-1');
-  assert.equal(result.modelSelection, replacement);
-  assert.equal(result.text, 'Hello');
+  const context = vm.createContext({ JSON });
+  for (const [role, name] of Object.entries(names)) if (role in stand) context[name] = stand[role];
+  vm.runInContext(source.slice(statement.start, statement.end) + '\nthis.route = layerZhThinkingTranslation;', context);
+  const run = () => { const it = context.route.handler.body(); let step = it.next(); while (!step.done) step = it.next(); return step.value; };
+  return { route: context.route, run, seen, state, selection, source };
+}
+
+test('翻譯路由用專案的文字產生模型，經內建的語音整理產生譯文', { skip: !fs.existsSync(patchedServer), timeout: 20000 }, () => {
+  const { route, run, seen, state, selection, source } = serverRoute();
+  assert.equal(route.method, 'POST');
+  assert.equal(route.path, '/api/zh-tw/thinking');
+  assert.equal(source.split('layerZhThinkingTranslation.pipe(').length - 1, 1, '路由只登錄一次');
+  const result = run();
+  assert.equal(JSON.stringify(result.body), JSON.stringify({ translation: '讀取檔案。' }));
+  assert.equal(result.init.headers['cache-control'], 'no-store');
+  assert.equal(seen.generation.modelSelection, selection);
+  assert.equal(seen.generation.cwd, '/repo');
+  assert.ok(seen.generation.prompt.includes('transcription field'));
+  assert.ok(seen.generation.prompt.endsWith('\n' + JSON.stringify('Read the file.')));
+  state.project = { _tag: 'None' };
+  assert.equal(run().init.status, 404);
+  state.body = { threadId: 'thread-1', text: ' ' };
+  assert.equal(run().init.status, 400);
+  const [tags, fallback] = route.handler.ops;
+  assert.equal(JSON.stringify(Object.values(tags.tags)), JSON.stringify(['toResponse', 'toResponse', 'toResponse']));
+  assert.equal(fallback.fallback().init.status, 502);
 });
 
 function harness(request, indexedDB) {
@@ -49,7 +77,7 @@ function harness(request, indexedDB) {
     zhTranslateRequest: request,
     zhThinkingRegistryContext: {},
     $: { useContext: () => null, useState: initial => [initial, () => {}], useReducer: () => [0, () => {}], useEffect: effect => effects.push(effect) },
-    Q: { jsx: (type, props) => ({ type, props }), jsxs: (type, props) => ({ type, props }) }
+    Z: { jsx: (type, props) => ({ type, props }), jsxs: (type, props) => ({ type, props }) }
   });
   vm.runInContext(fs.readFileSync(path.join(__dirname, 'response-markdown.inc.js'), 'utf8') + '\n' + fs.readFileSync(path.join(__dirname, 'thinking-client.inc.js'), 'utf8') + '\nthis.component = ZhThinking;', context);
   return {
@@ -183,9 +211,9 @@ test('供應商用量錯誤保留原文，不自動重試；可手動重試', as
   assert.equal(calls, 2);
 });
 test('展開的思考正文進入翻譯元件，並以原 Markdown renderer 顯示譯文', () => {
-  const patched = patchExpandedReasoningRenderer(`function Pz(){${expandedEntryRenderer}}`);
-  assert.ok(patched.includes('e=>e.itemType===`reasoning`?(0,Q.jsx)(ZhThinking,'));
-  assert.ok(patched.includes('active:s(e),environmentId:r.threadRef?.environmentId,threadId:r.threadRef?.threadId'));
-  assert.ok(patched.includes('render:text=>(0,Q.jsx)(qr,{className:`text-foreground`,text,'));
-  assert.ok(patched.includes('},e.id):(0,Q.jsx)(qr,{'));
+  const patched = patchExpandedReasoningRenderer(`function o1(){${expandedEntryRenderer}null}`);
+  assert.ok(patched.includes('g=f?(n.itemType===`reasoning`?(0,Z.jsx)(ZhThinking,{text:f,active:r,'));
+  assert.ok(patched.includes('environmentId:i.threadRef?.environmentId,threadId:i.threadRef?.threadId'));
+  assert.ok(patched.includes('render:text=>(0,Z.jsx)(Zs,{className:`text-foreground`,text,'));
+  assert.ok(patched.includes('}):(0,Z.jsx)(Zs,{className:`text-foreground`,text:f,'));
 });

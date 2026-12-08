@@ -86,7 +86,7 @@ function harness(request, parser = fixtureTree, indexedDB) {
       useReducer: () => [0, () => {}],
       useEffect: effect => effects.push(effect)
     },
-    Q: { jsx: (type, props) => ({ type, props }), jsxs: (type, props) => ({ type, props }) }
+    Z: { jsx: (type, props) => ({ type, props }), jsxs: (type, props) => ({ type, props }) }
   });
   const read = name => fs.readFileSync(path.join(__dirname, name), 'utf8');
   vm.runInContext(read('response-markdown.inc.js') + '\n' + read('thinking-client.inc.js') + '\nthis.component = ZhThinking; this.prepare = zhPrepareResponse;', context);

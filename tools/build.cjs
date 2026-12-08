@@ -12,11 +12,11 @@ if (input === output) throw Error('原始與輸出目錄必須不同。');
 const app = readArchive(path.join(input, 'app.asar'));
 const packageEntry = app.files.find(([p]) => p === 'package.json');
 const pkg = JSON.parse(app.read(packageEntry[1]).toString('utf8'));
-const supported = '0.1.13';
+const supported = '0.1.15';
 if (pkg.version !== supported) throw Error(`此補丁只支援 ${supported}，實際為 ${pkg.version}。`);
 const officialHashes = {
-  'app.asar': '8fd57f731b472f7f30c37d69932f3feff869ab3c9f3e4f4351a02b8770bf9edc',
-  'server.asar': '1a6f9c5a4e467f0870a15c3991d3ca587c900befd646f75a9f1bcfab308c0543'
+  'app.asar': '8a97d78684dc8fbf646996f03b683481e60795c9991a3ab59e10bd1659e1d205',
+  'server.asar': 'e0c9ff753abdf81218420c8986fda712ac1501a7c69c26bbd10639d539e93c56'
 };
 for (const [name, expected] of Object.entries(officialHashes)) {
   if (crypto.createHash('sha256').update(fs.readFileSync(path.join(input, name))).digest('hex') !== expected) {
@@ -47,7 +47,7 @@ try {
   }
   const hashes = {};
   for (const name of ['app.asar', 'server.asar']) hashes[name] = crypto.createHash('sha256').update(fs.readFileSync(path.join(output, name))).digest('hex');
-  fs.writeFileSync(path.join(output, 'patch-manifest.json'), JSON.stringify({ version: supported, upstreamCommit: 'bc0f04da94f6', hashes }, null, 2) + '\n');
+  fs.writeFileSync(path.join(output, 'patch-manifest.json'), JSON.stringify({ version: supported, upstreamCommit: '4a68c84103da', hashes }, null, 2) + '\n');
   console.log(`已建置 ${output}`);
 } finally {
   fs.rmSync(temp, { recursive: true, force: true });
