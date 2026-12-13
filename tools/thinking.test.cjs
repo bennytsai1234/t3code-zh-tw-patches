@@ -10,9 +10,9 @@ const { serverNames, fitLength } = require('./serverThinking.cjs');
 const { readArchive } = require('./asarRewrite');
 const acorn = require('acorn');
 const walk = require('acorn-walk');
-const patchedServer = process.env.T3_ZH_TEST_SERVER_ASAR ?? path.join(__dirname, '../builds/0.1.15/zh-release/server.asar');
+const patchedServer = process.env.T3_ZH_TEST_SERVER_ASAR ?? path.join(__dirname, '../builds/0.1.16/zh-release/server.asar');
 
-const expandedEntryRenderer = 'g=f?(0,Z.jsx)(Zs,{className:`text-foreground`,text:f,cwd:i.markdownCwd,threadRef:i.threadRef??void 0,skills:i.skills,isStreaming:r,streamingId:n.id,headingLevelOffset:3,onUseArtifactTemplate:i.onUseArtifactTemplate,onImageExpand:i.onImageExpand,lineBreaks:!0}):';
+const expandedEntryRenderer = 'g=f?(0,$.jsx)(xc,{className:`text-foreground`,text:f,cwd:i.markdownCwd,threadRef:i.threadRef??void 0,skills:i.skills,isStreaming:r,streamingId:n.id,headingLevelOffset:3,onUseArtifactTemplate:i.onUseArtifactTemplate,onImageExpand:i.onImageExpand,lineBreaks:!0}):';
 
 // Runs the route inserted in the built server module with stand-ins for the bundle names it borrows.
 function serverRoute() {
@@ -76,8 +76,8 @@ function harness(request, indexedDB) {
     zhMarkdown: { parse: text => ({ type: 'root', children: [{ type: 'text', position: { start: { offset: 0 }, end: { offset: text.length } } }] }) },
     zhTranslateRequest: request,
     zhThinkingRegistryContext: {},
-    $: { useContext: () => null, useState: initial => [initial, () => {}], useReducer: () => [0, () => {}], useEffect: effect => effects.push(effect) },
-    Z: { jsx: (type, props) => ({ type, props }), jsxs: (type, props) => ({ type, props }) }
+    Q: { useContext: () => null, useState: initial => [initial, () => {}], useReducer: () => [0, () => {}], useEffect: effect => effects.push(effect) },
+    $: { jsx: (type, props) => ({ type, props }), jsxs: (type, props) => ({ type, props }) }
   });
   vm.runInContext(fs.readFileSync(path.join(__dirname, 'response-markdown.inc.js'), 'utf8') + '\n' + fs.readFileSync(path.join(__dirname, 'thinking-client.inc.js'), 'utf8') + '\nthis.component = ZhThinking;', context);
   return {
@@ -223,8 +223,8 @@ test('供應商用量錯誤保留原文，不自動重試；可手動重試', as
 });
 test('展開的思考正文進入翻譯元件，並以原 Markdown renderer 顯示譯文', () => {
   const patched = patchExpandedReasoningRenderer(`function o1(){${expandedEntryRenderer}null}`);
-  assert.ok(patched.includes('g=f?(n.itemType===`reasoning`?(0,Z.jsx)(ZhThinking,{text:f,active:r,'));
+  assert.ok(patched.includes('g=f?(n.itemType===`reasoning`?(0,$.jsx)(ZhThinking,{text:f,active:r,'));
   assert.ok(patched.includes('environmentId:i.threadRef?.environmentId,threadId:i.threadRef?.threadId'));
-  assert.ok(patched.includes('render:text=>(0,Z.jsx)(Zs,{className:`text-foreground`,text,'));
-  assert.ok(patched.includes('}):(0,Z.jsx)(Zs,{className:`text-foreground`,text:f,'));
+  assert.ok(patched.includes('render:text=>(0,$.jsx)(xc,{className:`text-foreground`,text,'));
+  assert.ok(patched.includes('}):(0,$.jsx)(xc,{className:`text-foreground`,text:f,'));
 });
