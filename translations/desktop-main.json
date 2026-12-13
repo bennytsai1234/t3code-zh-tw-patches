@@ -15,7 +15,6 @@
   {"from":"\"4f12f349194f1c68\": \"WSL 后端仍不可用\"","to":"\"4f12f349194f1c68\": \"WSL 後端仍無法使用\"","count":1},
   {"from":"\"1f0546c43b56fda7\": \"本次启动 T3 Code 将使用 Windows 后端，并在下次启动应用时重试 WSL。\"","to":"\"1f0546c43b56fda7\": \"這次啟動 T3 Code 會使用 Windows 後端，下次啟動時會再嘗試 WSL。\"","count":1},
   {"from":"\"c3833e8fb4e7d79b\": \"正在回退到 Windows 后端，以便打开 T3 Code。修复 WSL 发行版后，请在“设置 > 共享与访问”中重新启用 WSL 后端。\"","to":"\"c3833e8fb4e7d79b\": \"改用 Windows 後端讓 T3 Code 可以開啟。WSL 發行版修好後，請到「設定 > 分享與存取」重新啟用 WSL 後端。\"","count":1},
-  {"from":"const TRADITIONAL_CHINESE = /^zh-(hant|tw|hk|mo)\\b/;\nfunction matchSupportedLocale(tag, supported) {","to":"function matchSupportedLocale(tag, supported) {","count":1},
   {"from":"if (exact || TRADITIONAL_CHINESE.test(normalized)) return exact;","to":"if (exact) return exact;","count":1},
   {"from":"language: String$2.pipe(withDecodingDefault(succeed$4(\"en\")))","to":"language: String$2.pipe(withDecodingDefault(succeed$4(\"system\")))","count":1}
 ]

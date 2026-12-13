@@ -1,15 +1,15 @@
 // Runs on the Linux computer; needs only Node.js.
 //   node installLinux.cjs <linux-zh-release>   install, keeping the official t3 and client
 //   node installLinux.cjs --restore            put the official t3 and client back
-// The runtime directory defaults to $T3CODE_HOME/runtime/versions/0.1.15 (T3CODE_HOME defaults to ~/.t3).
+// The runtime directory defaults to $T3CODE_HOME/runtime/versions/0.1.16 (T3CODE_HOME defaults to ~/.t3).
 // Files are swapped by rename, so the running service keeps its open executable until it restarts.
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const crypto = require('crypto');
 
-const version = '0.1.15';
-const officialT3 = 'a886e837665e2e4b769ce70a6e279d1fe7e92afe1c5511bacd96fc68adf3b806';
+const version = '0.1.16';
+const officialT3 = '2b1bf68473172390ea36885fb73cb5ef1c93e1d5f8d6afcfc380ae607a1f3957';
 const args = process.argv.slice(2);
 const restore = args[0] === '--restore';
 const source = restore ? null : args[0];
