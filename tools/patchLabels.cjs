@@ -39,15 +39,15 @@ for (const [file, entry] of archive.files) {
     const callee = src.slice(call.callee.start, call.callee.end);
     if (!/\.jsxs?\)?$/.test(callee)) return;
     const value = node.value;
-    if ((key === 'children' && /\/SettingsPanels-CjKb4YoN\.js$/.test(file) && ['Identifier', 'MemberExpression'].includes(value.type)) ||
+    if ((key === 'children' && /\/SettingsPanels-seIgruTw\.js$/.test(file) && ['Identifier', 'MemberExpression'].includes(value.type)) ||
         (key !== 'children' && ['Identifier','MemberExpression'].includes(value.type)) ||
         (value.type === 'MemberExpression' && ['label', 'displayLabel', 'optionLabel', 'effortLabel', 'title', 'description'].includes(value.property.name))) {
       edits.push({ start: value.start, end: value.end, text: `zhDisplayLabel(${src.slice(value.start, value.end)})` });
     }
   });
   // These getters only turn selected items into the trigger and summary text, not option values.
-  if (/\/ProviderModelPicker-B-WZxD6-\.js$/.test(file)) {
-    const getters = [...src.matchAll(/function (?:Dn|On|kn|An)\(e\)\{return e\.(?:label|fullLabel)\}/g)];
+  if (/\/ProviderModelPicker-DA0fdJXG\.js$/.test(file)) {
+    const getters = [...src.matchAll(/function (?:kn|An|jn|Mn)\(e\)\{return e\.(?:label|fullLabel)\}/g)];
     if (getters.length !== 4) throw Error('找不到模型選擇器的四個標籤函式。');
     for (const match of getters) {
       const value = match[0].includes('e.fullLabel') ? 'e.fullLabel' : 'e.label';
@@ -56,7 +56,7 @@ for (const [file, entry] of archive.files) {
     }
     pinned.delete('picker');
   }
-  if (/\/diffRendering-DymrpUg7\.js$/.test(file)) {
+  if (/\/diffRendering-C4CKImKg\.js$/.test(file)) {
     const pinnedEdit = (from, text, message) => {
       if (src.split(from).length !== 2) throw Error(message);
       const start = src.indexOf(from);
@@ -67,16 +67,16 @@ for (const [file, entry] of archive.files) {
     pinnedEdit('return e.options.find(e=>e.id===r)?.label??', 'return zhDisplayLabel(e.options.find(e=>e.id===r)?.label)??', '找不到選項標籤的回傳位置。');
     pinnedEdit('zh:\x60中文（简体）\x60', 'zh:\x60繁體中文\x60', '找不到官方中文語系標籤。');
     // Traditional Chinese system locales fall back to the zh catalog, which the build converts to Taiwan usage.
-    pinnedEdit('return a||q1t.test(n)?a:t.find(e=>e.toLowerCase()===r)}', 'return a??t.find(e=>e.toLowerCase()===r)}', '找不到系統語系比對位置。');
+    pinnedEdit('return a||o2t.test(n)?a:t.find(e=>e.toLowerCase()===r)}', 'return a??t.find(e=>e.toLowerCase()===r)}', '找不到系統語系比對位置。');
     pinnedEdit('language:L.pipe(W(M(\x60en\x60)))', 'language:L.pipe(W(M(\x60system\x60)))', '找不到用戶端的預設語系設定。');
     pinned.delete('utils');
     pinned.delete('main');
     pinned.delete('network');
   }
-  if (/\/ThreadRouteView-D9vnULoe\.js$/.test(file)) {
+  if (/\/ChatView-CJEK4jYa\.js$/.test(file)) {
     for (const [from, text] of [
-      ['className:\x60max-w-24 truncate\x60,children:f}', 'className:\x60max-w-24 truncate\x60,children:zhDisplayLabel(f)}'],
-      ['className:\x60max-w-24 truncate text-xs\x60,children:m}', 'className:\x60max-w-24 truncate text-xs\x60,children:zhDisplayLabel(m)}']
+      ['className:\x60max-w-24 truncate\x60,children:d}', 'className:\x60max-w-24 truncate\x60,children:zhDisplayLabel(d)}'],
+      ['className:\x60max-w-24 truncate text-xs\x60,children:p}', 'className:\x60max-w-24 truncate text-xs\x60,children:zhDisplayLabel(p)}']
     ]) {
       if (src.split(from).length !== 2) throw Error('找不到輸入框的模型選項標籤。');
       const start = src.indexOf(from);

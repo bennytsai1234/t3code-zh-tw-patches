@@ -4,7 +4,7 @@ const fs = require('fs');
 const vm = require('vm');
 const path = require('path');
 
-// Runs zhTranslateEffect with stand-ins for the runtime module's Effect helpers. The fake bN plays the
+// Runs zhTranslateEffect with stand-ins for the runtime module's Effect helpers. The fake aN plays the
 // attempts the real one makes: it asks url() for each attempt's endpoints, then builds that attempt's request.
 function harness(attempts, fhResult) {
   const seen = { urls: [], requests: [], options: null };
@@ -12,13 +12,13 @@ function harness(attempts, fhResult) {
   const context = vm.createContext({
     URL, JSON, Error, globalThis: {},
     M: done,
-    W1: generator => ({ run: () => { const it = generator(); let step = it.next(); while (!step.done) step = it.next(); return step.value; } }),
-    M0: tag => done({ _tag: 'Some', value: tag }),
-    pf: option => option._tag === 'None',
-    Z9: 'session', mM: 'signer', xM: 'remote', qht: class {},
-    P0: () => effect => effect,
-    F1: run => ({ run }),
-    bN: options => {
+    N1: generator => ({ run: () => { const it = generator(); let step = it.next(); while (!step.done) step = it.next(); return step.value; } }),
+    S0: tag => done({ _tag: 'Some', value: tag }),
+    uf: option => option._tag === 'None',
+    V9: 'session', sM: 'signer', mM: 'remote', q_t: class {},
+    w0: () => effect => effect,
+    C1: run => ({ run }),
+    aN: options => {
       seen.options = options;
       for (const origin of attempts) {
         seen.urls.push(options.url({ session: () => origin + 'api/auth/session' }));

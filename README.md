@@ -1,9 +1,9 @@
 # T3 Code 繁體中文與自動翻譯補丁
 
-適用 Windows **T3 Code 0.1.15** 與同版本的 [Linux 伺服器](#linux-伺服器)，官方 commit **4a68c84103da**。補丁將介面翻成繁體中文、修正外觀頁字型選單卡死，並自動翻譯思考內容與 AI 回覆。介面用語優先採用專案譯文，其餘官方中文介面文字在建置時轉成臺灣繁中。語言預設跟隨系統，新環境使用臺灣繁中系統語系時會顯示繁中，也可以在「設定 → 一般 → 語言」選擇「繁體中文」。其他版本需依 [移植步驟](AGENTS.md) 更新接點。
+適用 Windows **T3 Code 0.1.16** 與同版本的 [Linux 伺服器](#linux-伺服器)，官方 commit **64fe9a63cd58**。補丁將介面翻成繁體中文、修正外觀頁字型選單卡死，並自動翻譯思考內容與 AI 回覆。介面用語優先採用專案譯文，其餘官方中文介面文字在建置時轉成臺灣繁中。語言預設跟隨系統，新環境使用臺灣繁中系統語系時會顯示繁中，也可以在「設定 → 一般 → 語言」選擇「繁體中文」。其他版本需依 [移植步驟](AGENTS.md) 更新接點。
 
 > 這是社群維護的本機補丁，不是官方版本。本倉庫不散布上游安裝檔或修改後的執行檔，也不會替你更新或重啟正在使用的程式。Windows 與 Linux 均只支援 x64。Android／iOS 原生 App 不會因為伺服器套用補丁而變成繁中。
-> 仍在使用 0.1.13 的電腦可繼續用[上一版補丁與說明](https://github.com/bennytsai1234/t3code-zh-tw-patches/tree/e5004b69c109f39ced404015d9ba68c9cf32e567)，不要把 0.1.15 的成品套到舊版。
+> 仍在使用 0.1.15 的電腦可繼續用[上一版補丁與說明](https://github.com/bennytsai1234/t3code-zh-tw-patches/tree/e3829e889a261c28ec2d72e5cb063c925c303d0e)，不要把 0.1.16 的成品套到舊版。
 
 ## 在 Linux 重建兩份補丁
 
@@ -14,7 +14,7 @@ bash tools/rebuild-release.sh
 # 若執行檔叫 7zz：SEVEN_ZIP=7zz bash tools/rebuild-release.sh
 ```
 
-腳本只從官方 GitHub Release 下載鎖定版，校驗官方 Windows／Linux 原檔、建置補丁並執行測試。成品在 `builds/0.1.15/reproduced/{windows-x64,linux-x64}`，可用第一個參數指定新的輸出目錄。既有目錄不覆寫；建置失敗時未完成的目錄不能拿去安裝。安裝步驟見下節，套用到正式主機前先在隔離環境測試。
+腳本只從官方 GitHub Release 下載鎖定版，校驗官方 Windows／Linux 原檔、建置補丁並執行測試。成品在 `builds/0.1.16/reproduced/{windows-x64,linux-x64}`，可用第一個參數指定新的輸出目錄。既有目錄不覆寫；建置失敗時未完成的目錄不能拿去安裝。安裝步驟見下節，套用到正式主機前先在隔離環境測試。
 
 ## 安裝
 
@@ -24,15 +24,15 @@ bash tools/rebuild-release.sh
 npm ci --prefix tools
 # 第一次套用前，從尚未修改的官方安裝保存原始程式包；以後一律從它重建。
 $resources = "$env:LOCALAPPDATA\Programs\t3code\resources"
-New-Item -ItemType Directory -Path builds\0.1.15\orig -Force
-Copy-Item "$resources\app.asar", "$resources\server.asar" builds\0.1.15\orig
-node tools/build.cjs builds/0.1.15/orig builds/0.1.15/zh-release
+New-Item -ItemType Directory -Path builds\0.1.16\orig -Force
+Copy-Item "$resources\app.asar", "$resources\server.asar" builds\0.1.16\orig
+node tools/build.cjs builds/0.1.16/orig builds/0.1.16/zh-release
 ```
 
 建置會核對兩份官方程式包的 SHA256，拿已修改過的程式包當輸入會被擋下。儲存工作、完全關閉 T3 Code 後執行：
 
 ```powershell
-.\tools\install.ps1 -Src .\builds\0.1.15\zh-release
+.\tools\install.ps1 -Src .\builds\0.1.16\zh-release
 # 安裝位置不同時，加上 -InstallDir 'D:\Apps\t3code'
 ```
 
@@ -48,17 +48,17 @@ setx T3CODE_DISABLE_AUTO_UPDATE true
 
 ## Linux 伺服器
 
-用 `npm install -g t3@0.1.15` 安裝的 Linux x64 伺服器，執行檔與網頁介面在 `~/.t3/runtime/versions/0.1.15`。桌面版透過 T3 Connect 開啟這台電腦的環境時，翻譯請求由這台伺服器處理，所以它也要套用補丁；用瀏覽器直接開它的網頁介面時也會是繁中。
+用 `npm install -g t3@0.1.16` 安裝的 Linux x64 伺服器，執行檔與網頁介面在 `~/.t3/runtime/versions/0.1.16`。桌面版透過 T3 Connect 開啟這台電腦的環境時，翻譯請求由這台伺服器處理，所以它也要套用補丁；用瀏覽器直接開它的網頁介面時也會是繁中。
 
-補丁在已完成上述 Windows 建置的電腦上建置，需要 `builds/0.1.15/orig` 與 `builds/0.1.15/zh-release`。以下 `<主機>` 是 Linux 電腦的 SSH 名稱：
+補丁在已完成上述 Windows 建置的電腦上建置，需要 `builds/0.1.16/orig` 與 `builds/0.1.16/zh-release`。以下 `<主機>` 是 Linux 電腦的 SSH 名稱：
 
 ```powershell
-New-Item -ItemType Directory -Path builds\0.1.15\linux-orig -Force
-scp <主機>:.t3/runtime/versions/0.1.15/t3 builds/0.1.15/linux-orig/
-scp -r <主機>:.t3/runtime/versions/0.1.15/client builds/0.1.15/linux-orig/
-node tools/buildLinux.cjs builds/0.1.15/linux-orig builds/0.1.15/orig builds/0.1.15/zh-release builds/0.1.15/linux-zh-release
+New-Item -ItemType Directory -Path builds\0.1.16\linux-orig -Force
+scp <主機>:.t3/runtime/versions/0.1.16/t3 builds/0.1.16/linux-orig/
+scp -r <主機>:.t3/runtime/versions/0.1.16/client builds/0.1.16/linux-orig/
+node tools/buildLinux.cjs builds/0.1.16/linux-orig builds/0.1.16/orig builds/0.1.16/zh-release builds/0.1.16/linux-zh-release
 ssh <主機> mkdir -p t3code-zh-tw
-scp -r builds/0.1.15/linux-zh-release tools/installLinux.cjs <主機>:t3code-zh-tw/
+scp -r builds/0.1.16/linux-zh-release tools/installLinux.cjs <主機>:t3code-zh-tw/
 ```
 
 建置會核對官方執行檔的 SHA256，並確認 Linux 的網頁介面與 Windows 官方版逐檔相同。重新啟動服務會中斷進行中的對話，確認沒有對話在跑後，在 Linux 電腦上執行：
@@ -69,7 +69,7 @@ node installLinux.cjs linux-zh-release
 systemctl --user restart t3code
 ```
 
-安裝工具第一次執行時把官方執行檔與網頁介面備份到 `~/.t3/zh-tw-official/0.1.15`，在旁邊暫存並校驗新檔後才換上，不會動到設定與對話資料。要恢復官方版本：
+安裝工具第一次執行時把官方執行檔與網頁介面備份到 `~/.t3/zh-tw-official/0.1.16`，在旁邊暫存並校驗新檔後才換上，不會動到設定與對話資料。要恢復官方版本：
 
 ```sh
 node ~/t3code-zh-tw/installLinux.cjs --restore
@@ -104,14 +104,13 @@ Linux 伺服器不會自動更新，只有在介面按「更新伺服器」或�
 ## 驗證
 
 - Windows x64 官方安裝檔依 `latest.yml` 核對 SHA512；Linux x64 官方壓縮檔依 `SHA256SUMS` 核對。原始 ASAR／執行檔另鎖定 SHA256。
-- 兩份補丁完成建置；修改的 JavaScript 通過語法檢查，Linux 官方網頁資源與 Windows 官方程式包中 1,102 個檔案逐一比對一致。Linux 執行檔只有伺服器模組那一段不同。
-- Windows 補丁伺服器在獨立資料夾以瀏覽器實測：介面為繁中，翻譯端點未登入回傳 HTTP 401。用 Claude Haiku 5.5 對話、文字產生模型 GPT-6-Luna（low），思考列、展開的思考與回覆正文都顯示譯文並可切回原文，正文的程式碼、路徑與連結保持可用；重新整理後直接顯示譯文，沒有再送翻譯請求。
-- Linux 補丁執行檔在 WSL（Ubuntu 22.04）以瀏覽器實測：介面為繁中，首頁回傳 HTTP 200、翻譯端點未登入回傳 HTTP 401；用 Codex 對話，回覆正文顯示譯文與「查看原文」，重新整理後沒有再送翻譯請求。Linux 安裝工具在暫存資料夾實測安裝、重複安裝與還原，還原後的執行檔和網頁資源與原版逐位元組一致。
-- 補丁測試 37 項通過，含實際 Windows 補丁成品中的翻譯路由。測試替身覆蓋日文思考與回覆、表格與對話連結保護、串流結束才翻譯、原文切換、重試、本機快取及授權續期後改用正確網址。
+- Windows 與 Linux 補丁建置通過，兩個平台的 1,113 個官方前端檔案逐一比對一致。
+- 補丁測試 37 項通過。
+- Windows 補丁伺服器在獨立資料夾以 Edge 實測，初始頁與主畫面均顯示繁中，配對後可正常連線。翻譯端點未登入時回傳 HTTP 401。
 
 ## 尚未實測
 
-Windows 桌面視窗與原生選單（實測用瀏覽器開補丁伺服器）、`install.ps1` 安裝到正式電腦、`tools/rebuild-release.sh` 重建、收合工作群組的思考標籤（0.1.15 新增的顯示位置）、工具列思考與來源對話引用的譯文顯示、Linux 上的思考翻譯（Codex 不顯示思考摘要）與 systemd 服務、在真正的 Linux 檔案系統執行安裝工具、T3 Connect 遠端中繼授權，以及 Android／iOS 原生介面（不在這份補丁的範圍）。
+實際模型的思考與回覆翻譯、原文切換與重新整理後的快取、Linux 隔離環境實測、正式安裝、桌面原生選單、T3 Connect 遠端中繼授權及 Linux systemd 服務。
 
 ## 倉庫內容
 

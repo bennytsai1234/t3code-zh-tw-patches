@@ -80,13 +80,13 @@ function harness(request, parser = fixtureTree, indexedDB) {
   const context = vm.createContext({
     Promise, Map, Set, Error, JSON, crypto: webcrypto, TextEncoder, indexedDB,
     zhMarkdown: { parse: parser }, zhTranslateRequest: request, zhThinkingRegistryContext: {},
-    $: {
+    Q: {
       useContext: () => null,
       useState: () => [original, update => { original = typeof update === 'function' ? update(original) : update; }],
       useReducer: () => [0, () => {}],
       useEffect: effect => effects.push(effect)
     },
-    Z: { jsx: (type, props) => ({ type, props }), jsxs: (type, props) => ({ type, props }) }
+    $: { jsx: (type, props) => ({ type, props }), jsxs: (type, props) => ({ type, props }) }
   });
   const read = name => fs.readFileSync(path.join(__dirname, name), 'utf8');
   vm.runInContext(read('response-markdown.inc.js') + '\n' + read('thinking-client.inc.js') + '\nthis.component = ZhThinking; this.prepare = zhPrepareResponse;', context);
