@@ -1,7 +1,8 @@
 const fs = require('fs');
 const path = require('path');
 const { spawnSync } = require('child_process');
-const { readArchive, writeArchive } = require('./asarRewrite');
+const { readArchive, writeArchive, once } = require('./asarRewrite');
+const { patchCodexUsage } = require('./patchCodexUsage.cjs');
 const { patchExpandedReasoningRenderer } = require('./patchThinkingRender.cjs');
 const { patchServer } = require('./serverThinking.cjs');
 const { bundleMarkdownParser } = require('./markdownParser.cjs');
@@ -9,11 +10,6 @@ const [input, output] = process.argv.slice(2);
 if (!input || !output) throw Error('Usage: node patchThinking.cjs <input-server.asar> <output-server.asar>');
 const archive = readArchive(input);
 const replacements = new Map();
-function once(src, from, to) {
-  const n = src.split(from).length - 1;
-  if (n !== 1) throw Error(`Expected one pinned-version match, found ${n}: ${from.slice(0,100)}`);
-  return src.replace(from, () => to);
-}
 const read = name => fs.readFileSync(path.join(__dirname, name), 'utf8');
 function edit(pattern, transform) {
   const matches = archive.files.filter(([p]) => pattern.test(p));
@@ -24,6 +20,7 @@ function edit(pattern, transform) {
   if (checked.status !== 0) throw Error(`${p}: ${checked.stderr}`);
   replacements.set(p, Buffer.from(source));
 }
+edit(/^apps\/server\/dist\/runtimeLayer-BeCQm5lQ\.mjs$/, patchCodexUsage);
 // Translation route in the server module; modules it borrows from are read beside it.
 edit(/^apps\/server\/dist\/server-[\w-]+\.mjs$/, src => patchServer(src, specifier => {
   const name = 'apps/server/dist/' + specifier.replace(/^\.\//, '');

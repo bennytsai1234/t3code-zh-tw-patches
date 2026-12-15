@@ -86,7 +86,7 @@ Linux 伺服器不會自動更新，只有在介面按「更新伺服器」或�
 2. 下載新版官方 Windows 安裝檔與 Linux 壓縮檔、核對雜湊，把兩份程式包放進 `builds/<版本>/orig`，Linux 執行檔放進 `builds/<版本>/linux-orig`（`bash tools/rebuild-release.sh` 會自動做這一步，但只認 `tools/build.cjs` 已鎖定的版本）。
 3. 把 `tools/` 內的版本與雜湊鎖定改成新版（清單見 AGENTS.md），用 `tools/extractClient.cjs` 解出新舊前端，對照壓縮後被改掉的名稱，直到 `node tools/build.cjs` 不再停住。
 4. 用 `tools/newStrings.cjs` 列出新版新增的字串，補進 `translations/client/` 新編號檔。
-5. 執行 `npm test --prefix tools`（37 項須全數通過）、建置 Linux 版，並在獨立資料夾跑測試伺服器實測。
+5. 執行 `npm test --prefix tools` 並確認全數通過、建置 Linux 版，並在獨立資料夾跑測試伺服器實測。
 6. 通過後送 PR；安裝到正式電腦前先通知使用者關閉 T3 Code，Linux 伺服器重啟前確認沒有對話在跑。
 
 ## 思考與回覆翻譯行為
@@ -101,11 +101,16 @@ Linux 伺服器不會自動更新，只有在介面按「更新伺服器」或�
 - 後端新增 `/api/zh-tw/thinking`，沿用環境驗證與對話操作權限；前端透過 T3 Code 內建的環境認證請求送出（Bearer／DPoP，DPoP 被拒時更新授權再試一次）。遠端環境也要套用同版本補丁。
 - 借用 T3 Code 內建的「語音轉錄整理」文字產生功能送出翻譯，所有支援文字產生的供應商都能用，不改供應商程式；不支援的供應商會顯示錯誤並保留原文。這個功能只看專案設定的文字產生模型，不會改用專案層級的備援供應商。
 
+## Windows 的 Codex 用量
+
+使用 ChatGPT 登入並允許查詢用量時，若 Codex 經 `http://127.0.0.1:41873/codex` 轉送到 ChatGPT，「用量 → 限制」也會顯示該帳號的剩餘額度與重設時間。查詢沿用 Codex 的帳號服務，轉送設定維持原樣。
+
 ## 驗證
 
 - Windows x64 官方安裝檔依 `latest.yml` 核對 SHA512；Linux x64 官方壓縮檔依 `SHA256SUMS` 核對。原始 ASAR／執行檔另鎖定 SHA256。
 - Windows 與 Linux 補丁建置通過，兩個平台的 1,113 個官方前端檔案逐一比對一致。
-- 補丁測試 37 項通過。
+- 補丁測試 42 項通過。
+- Windows 隔離環境保留原本「不支援」的用量紀錄，啟動及手動重新整理後，週用量與重設時間均符合 Codex 回報。
 - Windows 補丁伺服器在獨立資料夾以 Edge 實測，初始頁與主畫面均顯示繁中，配對後可正常連線。翻譯端點未登入時回傳 HTTP 401。
 
 ## 尚未實測

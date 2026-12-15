@@ -73,4 +73,10 @@ function writeArchive(src, dest, replacements) {
   fs.writeFileSync(dest, Buffer.concat([outer, inner, ...chunks]));
 }
 
-module.exports = { readArchive, writeArchive };
+function once(src, from, to) {
+  const n = src.split(from).length - 1;
+  if (n !== 1) throw Error(`Expected one pinned-version match, found ${n}: ${from.slice(0,100)}`);
+  return src.replace(from, () => to);
+}
+
+module.exports = { readArchive, writeArchive, once };
