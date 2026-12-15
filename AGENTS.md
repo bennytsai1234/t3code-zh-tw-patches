@@ -10,6 +10,7 @@
 
 1. `prepareAppearance.cjs`：外觀修正，依 `appearance-fix/changes-0.0.45.json` 的原文改寫。`server.asar` 前端的等寬字型判斷改成快取加簡化量測（原本每個字型量 32 次，字型多時外觀頁卡死）；`app.asar` 的 `main.cjs` 加上全域 `unhandledRejection`、視窗外觀呼叫與系統主題事件的防護。用正規表示式找函式，名稱每版不同也能套。
 2. `patchThinking.cjs`：後端翻譯路由（`thinking-server.inc.js`，借用內建的語音轉錄整理產生譯文，不改供應商程式），由 `serverThinking.cjs` 插在伺服器模組的 OTLP traces 路由旁（與 Linux 共用）；前端附加環境請求（`thinking-runtime.inc.js`）、等待連線與請求（`thinking-request.inc.js`）、正文 Markdown 保護（`response-markdown.inc.js`，用 `markdownParser.cjs` 從 `package.json` 鎖定的套件打包的 CommonMark＋GFM 解析器，不借用官方前端；建置最後確認介面翻譯步驟沒改到它）、顯示元件與本機快取（`thinking-client.inc.js`），再換掉五個思考顯示接點（展開工作記錄的那個在 `patchThinkingRender.cjs`）與 AI 回覆正文接點。
+   同一步驟用 `patchCodexUsage.cjs` 修正 Windows 的 Codex 用量查詢條件。移植時核對初次載入與重新整理仍共用該判斷，並保留自訂端點的顯示。
 3. `apply.js`：介面翻譯，規則見下方「翻譯規則」。
 4. `patchLabels.cjs`：模型選項等標籤只在 React 最後顯示時翻譯，不改選項值。
 5. `applyDesktop.js`：桌面外殼逐字取代，`count` 是該字串應出現的次數。
