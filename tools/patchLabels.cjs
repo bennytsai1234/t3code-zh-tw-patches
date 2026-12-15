@@ -47,7 +47,7 @@ for (const [file, entry] of archive.files) {
   });
   // These getters only turn selected items into the trigger and summary text, not option values.
   if (/\/ProviderModelPicker-DA0fdJXG\.js$/.test(file)) {
-    const getters = [...src.matchAll(/function (?:kn|An|jn|Mn)\(e\)\{return e\.(?:label|fullLabel)\}/g)];
+    const getters = [...src.matchAll(/function [\w$]+\(e\)\{return e\.(?:label|fullLabel)\}/g)];
     if (getters.length !== 4) throw Error('找不到模型選擇器的四個標籤函式。');
     for (const match of getters) {
       const value = match[0].includes('e.fullLabel') ? 'e.fullLabel' : 'e.label';

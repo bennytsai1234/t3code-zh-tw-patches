@@ -69,7 +69,8 @@ function otlpRoute(src, ast) {
   const tags = handler.arguments[0];
   const toResponse = tags.arguments[0].properties.find(p => p.key.name === 'EnvironmentAuthInvalidError').value;
   const text = src.slice(d.start, d.end);
-  const orElseSucceed = onlyOne([...text.matchAll(/([\w$]+)\(\(\)=>[\w$]+\(\{status:204\}\)\)/g)], ' OTLP 匯出失敗時的 204 回應').at(1);
+  // The export failure fallback closes the route's generator: `,orElseSucceed(()=>response(...)))}).pipe(`.
+  const orElseSucceed = onlyOne([...text.matchAll(/,([\w$]+)\(\(\)=>[\w$]+\([^()]*\)\)\)\}\)\.pipe\(/g)], ' OTLP 失敗回應').at(1);
   return {
     statement, name: d.id.name,
     names: { add: d.init.callee.name, gen: genCall.callee.name, authenticate: auth.callee.name, operateScope: auth.arguments[0].name,

@@ -86,7 +86,7 @@ Linux 伺服器不會自動更新，只有在介面按「更新伺服器」或�
 2. 下載新版官方 Windows 安裝檔與 Linux 壓縮檔、核對雜湊，把兩份程式包放進 `builds/<版本>/orig`，Linux 執行檔放進 `builds/<版本>/linux-orig`（`bash tools/rebuild-release.sh` 會自動做這一步，但只認 `tools/build.cjs` 已鎖定的版本）。
 3. 把 `tools/` 內的版本與雜湊鎖定改成新版（清單見 AGENTS.md），用 `tools/extractClient.cjs` 解出新舊前端，對照壓縮後被改掉的名稱，直到 `node tools/build.cjs` 不再停住。
 4. 用 `tools/newStrings.cjs` 列出新版新增的字串，補進 `translations/client/` 新編號檔。
-5. 執行 `npm test --prefix tools` 並確認全數通過、建置 Linux 版，並在獨立資料夾跑測試伺服器實測。
+5. 執行 `npm test --prefix tools`，全數通過後建置 Linux 版，並在獨立資料夾跑測試伺服器實測。
 6. 通過後送 PR；安裝到正式電腦前先通知使用者關閉 T3 Code，Linux 伺服器重啟前確認沒有對話在跑。
 
 ## 思考與回覆翻譯行為
@@ -107,15 +107,16 @@ Linux 伺服器不會自動更新，只有在介面按「更新伺服器」或�
 
 ## 驗證
 
-- Windows x64 官方安裝檔依 `latest.yml` 核對 SHA512；Linux x64 官方壓縮檔依 `SHA256SUMS` 核對。原始 ASAR／執行檔另鎖定 SHA256。
-- Windows 與 Linux 補丁建置通過，兩個平台的 1,113 個官方前端檔案逐一比對一致。
-- 補丁測試 42 項通過。
+- Windows x64 官方安裝檔依 `latest.yml` 核對 SHA512；Linux x64 官方壓縮檔依 `SHA256SUMS` 核對。原始 ASAR／執行檔另鎖定 SHA256。Linux 的 `t3 update` 從同一個 GitHub Release 下載執行檔。
+- 兩份補丁完成建置；修改的 JavaScript 通過語法檢查，Linux 官方網頁資源與 Windows 官方程式包中 1,113 個檔案逐一比對一致。Linux 執行檔只有伺服器模組那一段不同。
+- Windows 補丁伺服器在獨立資料夾以瀏覽器實測：介面為繁中（含 0.1.16 新增的設定文字），語言預設為「系統預設」，翻譯端點未登入回傳 HTTP 401。用 Claude Haiku 5.5 對話、文字產生模型 GPT-6-Luna（low），展開工作記錄中的思考與回覆正文都顯示譯文並可切回原文，正文的程式碼、路徑與連結保持可用；重新整理後直接顯示譯文，沒有再送翻譯請求。
+- Linux 補丁執行檔在 Linux 電腦的暫存資料夾以瀏覽器實測：介面為繁中，首頁回傳 HTTP 200、翻譯端點未登入回傳 HTTP 401；用 Claude Haiku 5.5 對話，思考與回覆正文顯示譯文，重新整理後沒有再送翻譯請求。Linux 安裝工具在暫存資料夾實測安裝、重複安裝與還原，還原後的執行檔與網頁資源和官方版相同。正式 Linux 主機以 `t3 update 0.1.16 --yes` 換版（官方執行檔雜湊相符）後執行安裝工具並重啟 systemd 服務，服務改跑 0.1.16 補丁版，首頁回傳 HTTP 200、翻譯端點未登入回傳 HTTP 401。
 - Windows 隔離環境保留原本「不支援」的用量紀錄，啟動及手動重新整理後，週用量與重設時間均符合 Codex 回報。
-- Windows 補丁伺服器在獨立資料夾以 Edge 實測，初始頁與主畫面均顯示繁中，配對後可正常連線。翻譯端點未登入時回傳 HTTP 401。
+- 補丁測試 42 項通過，含實際 Windows 補丁成品中的翻譯路由。測試替身覆蓋日文思考與回覆、表格與對話連結保護、串流結束才翻譯、原文切換、重試、本機快取及授權續期後改用正確網址。
 
 ## 尚未實測
 
-實際模型的思考與回覆翻譯、原文切換與重新整理後的快取、Linux 隔離環境實測、正式安裝、桌面原生選單、T3 Connect 遠端中繼授權及 Linux systemd 服務。
+Windows 桌面視窗與原生選單（實測用瀏覽器開補丁伺服器）、`install.ps1` 安裝到正式電腦、`tools/rebuild-release.sh` 重建、思考進行中的活動列、收合工作群組的思考標籤、來源對話引用的譯文顯示、T3 Connect 遠端中繼授權，以及 Android／iOS 原生介面（不在這份補丁的範圍）。
 
 ## 倉庫內容
 
