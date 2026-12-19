@@ -13,8 +13,8 @@ const { findAsset, serverKey } = require('./seaAsset.cjs');
 
 const [linuxOrig, windowsOrig, windowsRelease, destination] = process.argv.slice(2);
 if (!destination) throw Error('Usage: node tools/buildLinux.cjs <linux-orig> <windows-orig> <windows-zh-release> <output-directory>');
-const supported = '0.1.16';
-const officialT3 = '2b1bf68473172390ea36885fb73cb5ef1c93e1d5f8d6afcfc380ae607a1f3957';
+const supported = '0.1.17';
+const officialT3 = '1963f98fea9d02fc57255749d5f52ecd023146791b48e80eb9ee5562e3c18e42';
 const sha256 = buf => crypto.createHash('sha256').update(buf).digest('hex');
 const output = path.resolve(destination);
 if ([linuxOrig, windowsOrig, windowsRelease].some(p => path.resolve(p) === output)) throw Error('原始與輸出目錄必須不同。');
@@ -64,7 +64,7 @@ for (const [r, buf] of [...releaseClient].sort(([a], [b]) => (a < b ? -1 : 1))) 
   lines.push(`${sha256(buf)}  client/${r}`);
 }
 fs.writeFileSync(path.join(output, 'SHA256SUMS'), `${sha256(t3)}  t3\n${lines.join('\n')}\n`);
-fs.writeFileSync(path.join(output, 'patch-manifest.json'), JSON.stringify({ version: supported, platform: 'linux-x64', upstreamCommit: '64fe9a63cd58', official: { t3: officialT3 }, hashes: { t3: sha256(t3) } }, null, 2) + '\n');
+fs.writeFileSync(path.join(output, 'patch-manifest.json'), JSON.stringify({ version: supported, platform: 'linux-x64', upstreamCommit: '7d83e0cad934', official: { t3: officialT3 }, hashes: { t3: sha256(t3) } }, null, 2) + '\n');
 console.log(`伺服器模組 ${key}：移除 ${removed} 個 @__PURE__ 註記騰出空間，長度維持 ${size} 位元組，通過 V8 語法檢查。`);
 console.log(`前端：${linuxClient.length} 個檔案與 Windows 官方前端相同，已換成繁中版。`);
 console.log(`已建置 ${output}`);

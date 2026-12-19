@@ -1,0 +1,16 @@
+{
+  "Everything in Labs is still being built. Features here can change, break, or go away in any update, and some act on your threads and machines.": "Labs 中的所有功能仍在開發中。這些功能可能在任何更新中改變、失效或移除，其中有些會影響你的對話和電腦。",
+  "Home Screen widget": "主畫面小工具",
+  "Home Screen widgets aren't supported on this platform. The next version of the T3 Code phone app can add this widget.": "此平台不支援主畫面小工具。下一版 T3 Code 手機應用程式可以新增此小工具。",
+  "Default account": "預設帳戶",
+  "Overrides": "覆寫",
+  "Add override": "新增覆寫",
+  "Clear override": "清除覆寫",
+  "All of this owner's repositories": "此擁有者的所有儲存庫",
+  "Repository owners": "儲存庫擁有者",
+  "Every repository uses the default account. Add an override to use another login for one owner or repository.": "所有儲存庫都使用預設帳戶。新增覆寫即可為單一擁有者或儲存庫使用其他登入帳戶。",
+  "Reaches every repository your Atlassian account can.": "可存取你的 Atlassian 帳戶能存取的所有儲存庫。",
+  "No artifacts for this revision": "此修訂版本沒有產出檔案",
+  "Agents in T3 Code will stop loading this server. The original config stays in place. You can turn it back on under Found in your agents.": "T3 Code 中的代理將停止載入此伺服器。原始設定會保留，你可以在「在你的代理中找到」重新啟用。",
+  "T3 Code signs out unless another configuration uses this sign-in.": "如果沒有其他設定使用此登入，T3 Code 會登出。"
+}

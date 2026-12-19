@@ -37,7 +37,9 @@ function exportsOf(src, file) {
 const borrowed = {
   ThreadManagementService: 'ThreadManagementService', TextGeneration: 'TextGeneration',
   ProjectStoreV2: 'ProjectStoreV2', ServerSettingsService: 'ServerSettingsService',
-  resolveProjectSettings: 'resolveProjectSettings', jsonUnsafe: 'jsonUnsafe',
+  resolveProjectSettings: 'resolveProjectSettings',
+  // Distinguish HttpServerResponse.jsonUnsafe (returns makeResponse) from HttpBody.jsonUnsafe.
+  jsonUnsafe: src => /(?:^|[^\w$.])jsonUnsafe=\([^)]*\)=>\{[^}]*makeResponse\(/.test(src) ? ['jsonUnsafe'] : [],
   // The TextGeneration layer: `<name>=<Layer.effect>(TextGeneration,<make>).pipe(...)`.
   TextGenerationLayer: src => [...src.matchAll(/([\w$]+)=[\w$]+\(TextGeneration,[\w$]+\)\.pipe\(/g)].map(m => m[1])
 };
