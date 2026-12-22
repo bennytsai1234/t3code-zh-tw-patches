@@ -110,7 +110,7 @@ Linux 伺服器不會自動更新，只有在介面按「更新伺服器」或�
 - Windows x64 官方安裝檔依 `latest.yml` 核對 SHA512；Linux x64 官方壓縮檔依 `SHA256SUMS` 核對。原始 ASAR／執行檔另鎖定 SHA256。Linux 的 `t3 update` 從同一個 GitHub Release 下載執行檔。
 - 兩份補丁完成建置；修改的 JavaScript 通過語法檢查，Linux 官方網頁資源與 Windows 官方程式包中 1,108 個檔案逐一比對一致。Linux 執行檔只有伺服器模組 `server-BYlhwnT0.mjs`（`[125991829:128145631]`）那一段不同，區段外 0 位元組變動。
 - Windows 補丁伺服器在獨立資料夾以隔離執行檔啟動驗證：首頁與前端資源回傳 HTTP 200，未登入呼叫 `/api/zh-tw/thinking` 回傳 HTTP 401（`EnvironmentAuthInvalidError`）。新增的 14 條臺灣繁中用語覆寫已核對出現在建置後的 `zh-DObg1rM-.js` 詞庫中。
-- 補丁測試 42 項全部通過（含實際 `0.1.17` Windows 補丁成品中的翻譯路由與 Codex 用量判斷測試）。
+- 補丁測試 45 項全部通過（含實際 `0.1.17` Windows 補丁成品中的翻譯路由與 Codex 用量判斷測試）。
 
 ## 尚未實測
 
@@ -118,4 +118,4 @@ Windows 桌面視窗與原生選單、`install.ps1` 安裝到正式電腦、Wind
 
 ## 倉庫內容
 
-`translations/client/` 是介面翻譯表，`translations/desktop-main.json` 是桌面外殼選單與對話框，`translations/display-labels.json` 是模型選項等只在最後顯示時替換的標籤。`tools/` 是建置、移植與安裝工具，`appearance-fix/` 是外觀修正的原文對照。`builds/`、`work/`、`node_modules`、安裝檔、備份與個人資料都不進 Git。
+`translations/client/` 是介面翻譯表，`translations/taiwan-terms.json` 是官方中文介面文字轉成臺灣繁中時的錯字補正與用詞對照，`translations/desktop-main.json` 是桌面外殼選單與對話框，`translations/display-labels.json` 是模型選項等只在最後顯示時替換的標籤。`tools/` 是建置、移植與安裝工具，`appearance-fix/` 是外觀修正的原文對照。`builds/`、`work/`、`node_modules`、安裝檔、備份與個人資料都不進 Git。

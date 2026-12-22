@@ -11,7 +11,7 @@
 1. `prepareAppearance.cjs`：外觀修正，依 `appearance-fix/changes-0.0.45.json` 的原文改寫。`server.asar` 前端的等寬字型判斷改成快取加簡化量測（原本每個字型量 32 次，字型多時外觀頁卡死）；`app.asar` 的 `main.cjs` 加上全域 `unhandledRejection`、視窗外觀呼叫與系統主題事件的防護。用正規表示式找函式，名稱每版不同也能套。
 2. `patchThinking.cjs`：後端翻譯路由（`thinking-server.inc.js`，借用內建的語音轉錄整理產生譯文，不改供應商程式），由 `serverThinking.cjs` 插在伺服器模組的 OTLP traces 路由旁（與 Linux 共用）；前端附加環境請求（`thinking-runtime.inc.js`）、等待連線與請求（`thinking-request.inc.js`）、正文 Markdown 保護（`response-markdown.inc.js`，用 `markdownParser.cjs` 從 `package.json` 鎖定的套件打包的 CommonMark＋GFM 解析器，不借用官方前端；建置最後確認介面翻譯步驟沒改到它）、顯示元件與本機快取（`thinking-client.inc.js`），再換掉五個思考顯示接點（展開工作記錄的那個在 `patchThinkingRender.cjs`）與 AI 回覆正文接點。
    同一步驟用 `patchCodexUsage.cjs` 修正 Windows 的 Codex 用量查詢條件。移植時核對初次載入與重新整理仍共用該判斷，並保留自訂端點的顯示。
-3. `apply.js`：介面翻譯，規則見下方「翻譯規則」。
+3. `apply.js`：介面翻譯，規則見下方「翻譯規則」。官方中文詞庫沒有對應譯文的句子，由 `translate.js` 的 `createTaiwanTextConverter` 簡轉繁，桌面外殼共用；補正與臺灣用詞放在 `translations/taiwan-terms.json`。
 4. `patchLabels.cjs`：模型選項等標籤只在 React 最後顯示時翻譯，不改選項值。
 5. `applyDesktop.js`：桌面外殼逐字取代，`count` 是該字串應出現的次數。
 
@@ -42,6 +42,8 @@
 - 被拆成片段的句子要看 `newStrings.cjs` 給的片段，確認拼起來通順，並確認該片段在整個程式包只用在那裡。只有英文複數 `s` 的片段無法單獨翻，整句保留英文；外層樣板不在顯示位置時（例如 `error` 屬性），內層片段也不要翻，以免中英混排。
 - 保留英文：程式拿來比對的標籤（`Commit`、`Push`、`Default`、`Custom`、按鍵名稱等）、傳給 AI 代理的文字（`utils-*.js` 裡工具 schema 的說明與工具錯誤、`html_preview` 說明、計畫與附件標記）、品牌與模型名稱、logo 旁的 `Code`、伺服器傳來的資料（對話預設標題、模型選項值）。
 - 用詞沿用既有翻譯：thread＝對話、machine＝電腦、worktree＝工作樹、tunnel＝通道、compact＝壓縮、snooze＝延後、subagent＝子代理；上下文用量的 token 譯「權杖」。
+- 官方中文詞庫的錯字與用詞改 `translations/taiwan-terms.json`，不要逐句補進 `translations/client/`，因為帶插入值的句子只經過簡轉繁。`phrases` 補正跨詞誤配（例如 `提交并推送` 裡的 `交并`），`terms` 換成臺灣用詞，最長的優先，一詞多義用較長的鍵保留例外（例如 `主機名額`）。
+- 建置停在「簡轉繁可能誤配詞語」時，看訊息引用的原文：轉錯就補 `phrases`，轉對就把該詞加入 `reviewed`。這項檢查比對整句轉換與逐詞轉換，斷詞結果也相同的誤配不會被發現，補翻後仍要看過畫面。
 
 ## 安裝到使用者的程式
 
