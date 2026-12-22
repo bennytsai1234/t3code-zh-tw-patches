@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { translateFile, translateCatalog } = require('./translate');
+const { translateFile, translateCatalog, createTaiwanTextConverter } = require('./translate');
 
 test('樣板字串沒有完整譯文時保留內層片段；有完整譯文時一併翻譯', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 't3zh-translate-test-'));
@@ -44,4 +44,48 @@ test('介面詞庫保留官方雜湊鍵、富文字結構和變數，優先採�
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }
+});
+
+test('簡轉繁不把跨詞的字誤認成成語或罕用詞', () => {
+  const convert = createTaiwanTextConverter();
+  for (const [source, expected] of [
+    [' 个中有 ', ' 個中有 '],
+    [' 个旧版本', ' 個舊版本'],
+    ['提交并推送到默认分支？', '提交並推送到預設分支？'],
+    ['保存并发送 (', '儲存並傳送 ('],
+    ['跳过压缩并发送此消息', '跳過壓縮並傳送此訊息'],
+    ['自动合并（压缩合并）', '自動合併（壓縮合併）'],
+    ['压缩并合并', '壓縮並合併'],
+    ['显示表格', '顯示表格'],
+    ['。这只会保存更新通道。', '。這只會儲存更新管道。'],
+    [' 天后过期', ' 天後過期'],
+    ['切换发行版', '切換發行版'],
+    ['请再次执行复制操作。', '請再次執行複製操作。'],
+    ['在 PR 上回复', '在 PR 上回覆'],
+    ['此系统环境下', '此系統環境下'],
+  ]) assert.equal(convert(source), expected);
+});
+
+test('官方中文用詞換成本專案的臺灣說法，一詞多義依上下文區分', () => {
+  const convert = createTaiwanTextConverter();
+  for (const [source, expected] of [
+    ['在另一台机器的后台运行', '在另一台電腦的背景執行'],
+    ['请先变基或合并。', '請先 rebase 或合併。'],
+    ['无法通过中继访问环境。', '無法透過中繼存取環境。'],
+    ['其要求的检查已通过，', '其要求的檢查已通過，'],
+    ['并占用主机名额', '並佔用主機名額'],
+    ['证书主机名不匹配', '憑證主機名稱不匹配'],
+    ['或退出 T3 Connect 后重新登录', '或登出 T3 Connect 後重新登入'],
+    ['请先退出浏览器', '請先結束瀏覽器'],
+    ['连接配置 ', '連線設定檔 '],
+    ['这会把该 pull request 的代码放到新的工作树中', '這會把該 pull request 的程式碼放到新的工作樹中'],
+    [' 的代码', ' 的驗證碼'],
+    ['未配置用量来源。', '未設定用量來源。'],
+    ['使用 `/会话/个中` 或 https://example.com/会话', '使用 `/会话/个中` 或 https://example.com/会话'],
+  ]) assert.equal(convert(source), expected);
+});
+
+test('沒有核對過的跨詞誤配會停住並指出文字', () => {
+  const convert = createTaiwanTextConverter();
+  assert.throws(() => convert('旧表格'), /誤配詞語：「旧表格」轉成「舊錶格」/);
 });

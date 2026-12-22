@@ -173,7 +173,7 @@
 "The task is in the composer. Read it over, then send.": "任務已放入輸入框，請確認後再送出。",
 "Preparing the {0} checkout...": "正在準備{0}的簽出目錄…",
 "Could not prepare the {0} checkout": "無法準備{0}的簽出目錄",
-"This repository is on the {0}'s branch, with a thread open on it.": "這個倉庫已切換至{0}的分支，並開啟對應的對話。",
+"This repository is on the {0}'s branch, with a thread open on it.": "這個儲存庫已切換至{0}的分支，並開啟對應的對話。",
 "The {0} is in its own worktree, with a thread open on it.": "{0}已放在獨立工作樹中，並開啟對應的對話。",
 "{0} #{1} not found": "找不到{0} #{1}",
 "Loading {0} diff...": "正在載入{0}的差異…",

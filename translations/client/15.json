@@ -14,7 +14,7 @@
   "View terminals": "檢視終端機",
   "Read existing terminal output and status.": "讀取現有終端機的輸出與狀態。",
   "Change source control": "變更原始檔控制",
-  "Commit, push, manage branches and repositories, and change pull requests.": "提交、推送、管理分支與倉庫，以及變更拉取請求。",
+  "Commit, push, manage branches and repositories, and change pull requests.": "提交、推送、管理分支與儲存庫，以及變更拉取請求。",
   "Read files": "讀取檔案",
   "Browse host files, search workspaces, and inspect local changes.": "瀏覽主機檔案、搜尋工作區並檢視本機變更。",
   "Write files": "寫入檔案",

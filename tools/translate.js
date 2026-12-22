@@ -122,13 +122,52 @@ function catalogText(node) {
   return null;
 }
 
+// Official Simplified text to Taiwan usage. translations/taiwan-terms.json holds the corrections:
+// phrases  - Simplified text whose OpenCC dictionary match crosses a word boundary (`交并` in `提交并推送`)
+// reviewed - words the segmenter splits although the phrase conversion is right
+// terms    - converted words replaced by this project's wording; the longest match wins, so a longer key guards an exception
 function createTaiwanTextConverter() {
-  const toTaiwan = require("opencc-js/cn2t").Converter({ from: "cn", to: "twp" });
-  const terms = { 子智慧體: "子代理", 智慧體: "代理", 子智能體: "子代理", 智能體: "代理",
-    會話: "對話", 計算機: "電腦", 憑據: "憑證", 令牌: "權杖", 許可權: "權限" };
-  const termPattern = new RegExp(Object.keys(terms).join("|"), "g");
-  return text => text.replace(/\x60[^\x60]*\x60|https?:\/\/[^\s]+|\p{Script=Han}+/gu, part =>
-    /^\p{Script=Han}/u.test(part) ? toTaiwan(part).replace(termPattern, term => terms[term]) : part);
+  const { ConverterFactory, Locale } = require("opencc-js/cn2t");
+  const { phrases, reviewed, terms } = JSON.parse(fs.readFileSync(path.join(__dirname, "../translations/taiwan-terms.json"), "utf8"));
+  const [simplified, ...rest] = Locale.from.cn;
+  const from = [[Object.entries(phrases), ...simplified], ...rest];
+  const toTraditional = ConverterFactory(from);
+  const toTaiwan = ConverterFactory(from, Locale.to.twp);
+  const segmenter = new Intl.Segmenter("zh-Hans", { granularity: "word" });
+  const termPattern = new RegExp(Object.keys(terms).sort((a, b) => b.length - a.length).join("|"), "g");
+
+  // A character that converts differently inside its own word means a dictionary phrase matched across words.
+  function assertWordBoundaries(text) {
+    const whole = toTraditional(text);
+    const byWord = Array.from(segmenter.segment(text), part => toTraditional(part.segment)).join("");
+    if (whole === byWord) return;
+    const allowed = new Set();
+    for (const word of reviewed) {
+      for (let at = whole.indexOf(word); at >= 0; at = whole.indexOf(word, at + 1)) {
+        for (let i = 0; i < word.length; i++) allowed.add(at + i);
+      }
+    }
+    for (let i = 0; i < Math.max(whole.length, byWord.length); i++) {
+      if (whole[i] === byWord[i] || allowed.has(i)) continue;
+      throw Error(`簡轉繁可能誤配詞語：「${text.slice(Math.max(0, i - 8), i + 8)}」轉成「${whole.slice(Math.max(0, i - 8), i + 8)}」。` +
+        "轉換有誤就在 translations/taiwan-terms.json 的 phrases 補正，正確就把該詞加入 reviewed。");
+    }
+  }
+
+  // An English replacement (`rebase`) is set off from the Chinese around it.
+  const applyTerms = text => text.replace(termPattern, (word, at, all) => {
+    const term = terms[word];
+    if (!/^[\x20-\x7e]+$/.test(term)) return term;
+    const isHan = char => /\p{Script=Han}/u.test(char ?? "");
+    return (isHan(all[at - 1]) ? " " : "") + term + (isHan(all[at + word.length]) ? " " : "");
+  });
+
+  // Code spans and URLs stay as written.
+  return text => text.split(/(\x60[^\x60]*\x60|https?:\/\/[^\s]+)/).map((part, i) => {
+    if (i % 2 || !/\p{Script=Han}/u.test(part)) return part;
+    assertWordBoundaries(part);
+    return applyTerms(toTaiwan(part));
+  }).join("");
 }
 
 function translateCatalog(englishFile, chineseFile, dict, stats) {
