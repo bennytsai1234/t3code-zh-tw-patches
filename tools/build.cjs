@@ -36,7 +36,8 @@ try {
   run('prepareAppearance.cjs', input, temp);
   run('patchThinking.cjs', path.join(temp, 'server-fixed.asar'), path.join(temp, 'server-thinking.asar'));
   run('apply.js', path.join(temp, 'server-thinking.asar'), path.join(temp, 'server-zh.asar'), path.join(__dirname, '../translations/client'));
-  run('patchLabels.cjs', path.join(temp, 'server-zh.asar'), path.join(output, 'server.asar'));
+  run('patchLabels.cjs', path.join(temp, 'server-zh.asar'), path.join(temp, 'server-labels.asar'));
+  run('renameClient.cjs', path.join(temp, 'server-labels.asar'), path.join(output, 'server.asar'));
   // The interface translation steps scan every client string; the bundled parser must come through unchanged.
   const parser = bundleMarkdownParser();
   const server = readArchive(path.join(output, 'server.asar'));

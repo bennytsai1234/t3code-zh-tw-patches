@@ -30,8 +30,19 @@ function readArchive(file) {
   return { header, files: listFiles(header, "", []), read };
 }
 
-// replacements: Map<path, Buffer>
-function writeArchive(src, dest, replacements) {
+// Rename one file in place, keeping its position in the directory listing.
+function renameEntry(header, from, to) {
+  const parts = from.split("/"), name = parts.pop(), next = to.split("/").pop();
+  let dir = header;
+  for (const part of parts) dir = dir?.files?.[part];
+  if (to !== [...parts, next].join("/")) throw new Error(`can only rename within a directory: ${from} -> ${to}`);
+  if (!dir?.files?.[name]) throw new Error("not in archive: " + from);
+  if (dir.files[next]) throw new Error("already in archive: " + to);
+  dir.files = Object.fromEntries(Object.entries(dir.files).map(([key, entry]) => [key === name ? next : key, entry]));
+}
+
+// replacements: Map<path, Buffer>; renames: Map<path, new path in the same directory>. Both use the source paths.
+function writeArchive(src, dest, replacements, renames = new Map()) {
   const { header, files, read } = readArchive(src);
   const chunks = [];
   let offset = 0;
@@ -59,6 +70,7 @@ function writeArchive(src, dest, replacements) {
     chunks.push(buf);
   }
   if (replacements.size) throw new Error("not in archive: " + [...replacements.keys()].join(", "));
+  for (const [from, to] of renames) renameEntry(header, from, to);
   // Chromium pickle header, same as @electron/asar's writer.
   const json = JSON.stringify(header);
   const strBuf = Buffer.from(json, "utf8");

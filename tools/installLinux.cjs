@@ -84,4 +84,5 @@ if (restore) {
   swapIn(source);
   console.log('已安裝補丁，t3 與網頁介面校驗通過。');
 }
-console.log('重新啟動 T3 Code 服務後生效：systemctl --user restart t3code');
+if (sha256(path.join(runtime, 't3')) === current) console.log('伺服器程式沒有變動，不必重新啟動服務。已開著的網頁請先重新整理：舊頁面點到還沒載入的部分會失敗。網頁檔的長效快取等下次重新啟動服務才恢復，不影響使用。');
+else console.log('重新啟動 T3 Code 服務後生效：systemctl --user restart t3code');

@@ -13,7 +13,8 @@
    同一步驟用 `patchCodexUsage.cjs` 修正 Windows 的 Codex 用量查詢條件。移植時核對初次載入與重新整理仍共用該判斷，並保留自訂端點的顯示。
 3. `apply.js`：介面翻譯，規則見下方「翻譯規則」。官方中文詞庫沒有對應譯文的句子，由 `translate.js` 的 `createTaiwanTextConverter` 簡轉繁，桌面外殼共用；補正與臺灣用詞放在 `translations/taiwan-terms.json`。
 4. `patchLabels.cjs`：模型選項等標籤只在 React 最後顯示時翻譯，不改選項值。
-5. `applyDesktop.js`：桌面外殼逐字取代，`count` 是該字串應出現的次數。
+5. `renameClient.cjs`：依改完的內容把前端模組全部換新檔名，並更新互相引用與 `.vite/manifest.json`。伺服器讓瀏覽器把清單裡的檔案快取一年，沿用官方檔名會一直看到舊譯文。
+6. `applyDesktop.js`：桌面外殼逐字取代，`count` 是該字串應出現的次數。
 
 `asarRewrite.js` 重新打包時保留原檔頭結構（哪些檔案在 `.unpacked`），重算 offset 與 integrity。
 
