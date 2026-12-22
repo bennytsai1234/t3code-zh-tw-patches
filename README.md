@@ -61,13 +61,14 @@ ssh <主機> mkdir -p t3code-zh-tw
 scp -r builds/0.1.17/linux-zh-release tools/installLinux.cjs <主機>:t3code-zh-tw/
 ```
 
-建置會核對官方執行檔的 SHA256，並確認 Linux 的網頁介面與 Windows 官方版逐檔相同。重新啟動服務會中斷進行中的對話，確認沒有對話在跑後，在 Linux 電腦上執行：
+建置會核對官方執行檔的 SHA256，並確認 Linux 的網頁介面與 Windows 官方版逐檔相同。在 Linux 電腦上執行安裝工具：
 
 ```sh
 cd ~/t3code-zh-tw
 node installLinux.cjs linux-zh-release
-systemctl --user restart t3code
 ```
+
+安裝工具會說明要不要重新啟動。只改到網頁介面時不必重啟，開著的網頁重新整理後就是新譯文；伺服器程式也有變動時才執行 `systemctl --user restart t3code`。重新啟動會中斷進行中的對話，先確認沒有對話在跑。
 
 安裝工具第一次執行時把官方執行檔與網頁介面備份到 `~/.t3/zh-tw-official/0.1.17`，在旁邊暫存並校驗新檔後才換上，不會動到設定與對話資料。要恢復官方版本：
 
@@ -109,8 +110,9 @@ Linux 伺服器不會自動更新，只有在介面按「更新伺服器」或�
 
 - Windows x64 官方安裝檔依 `latest.yml` 核對 SHA512；Linux x64 官方壓縮檔依 `SHA256SUMS` 核對。原始 ASAR／執行檔另鎖定 SHA256。Linux 的 `t3 update` 從同一個 GitHub Release 下載執行檔。
 - 兩份補丁完成建置；修改的 JavaScript 通過語法檢查，Linux 官方網頁資源與 Windows 官方程式包中 1,108 個檔案逐一比對一致。Linux 執行檔只有伺服器模組 `server-BYlhwnT0.mjs`（`[125991829:128145631]`）那一段不同，區段外 0 位元組變動。
-- Windows 補丁伺服器在獨立資料夾以隔離執行檔啟動驗證：首頁與前端資源回傳 HTTP 200，未登入呼叫 `/api/zh-tw/thinking` 回傳 HTTP 401（`EnvironmentAuthInvalidError`）。新增的 14 條臺灣繁中用語覆寫已核對出現在建置後的 `zh-DObg1rM-.js` 詞庫中。
-- 補丁測試 45 項全部通過（含實際 `0.1.17` Windows 補丁成品中的翻譯路由與 Codex 用量判斷測試）。
+- Windows 補丁伺服器在獨立資料夾以隔離執行檔啟動驗證：首頁與前端資源回傳 HTTP 200，未登入呼叫 `/api/zh-tw/thinking` 回傳 HTTP 401（`EnvironmentAuthInvalidError`）。新增的 14 條臺灣繁中用語覆寫已核對出現在建置後的 `zh-` 詞庫中。
+- 前端 925 個模組在建置時依內容換新檔名，換譯文後瀏覽器不會沿用快取裡的舊檔；成品中 7,794 處檔名引用全部對得上。
+- 補丁測試 48 項全部通過（含實際 `0.1.17` Windows 補丁成品中的翻譯路由與 Codex 用量判斷測試）。
 
 ## 尚未實測
 
