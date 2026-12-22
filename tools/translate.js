@@ -147,7 +147,7 @@ function createTaiwanTextConverter() {
         for (let i = 0; i < word.length; i++) allowed.add(at + i);
       }
     }
-    for (let i = 0; i < whole.length; i++) {
+    for (let i = 0; i < Math.max(whole.length, byWord.length); i++) {
       if (whole[i] === byWord[i] || allowed.has(i)) continue;
       throw Error(`簡轉繁可能誤配詞語：「${text.slice(Math.max(0, i - 8), i + 8)}」轉成「${whole.slice(Math.max(0, i - 8), i + 8)}」。` +
         "轉換有誤就在 translations/taiwan-terms.json 的 phrases 補正，正確就把該詞加入 reviewed。");
