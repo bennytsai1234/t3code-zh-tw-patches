@@ -77,11 +77,14 @@ function fixtureTree(value) {
 function harness(request, parser = fixtureTree, indexedDB) {
   const effects = [];
   let original = false;
+  let reading = null;
   const context = vm.createContext({
     Promise, Map, Set, Error, JSON, crypto: webcrypto, TextEncoder, indexedDB,
     zhMarkdown: { parse: parser }, zhTranslateRequest: request, zhThinkingRegistryContext: {},
+    ef: { subscribe: () => () => {}, isReading: id => reading === id },
     $: {
       useContext: () => null,
+      useSyncExternalStore: (_, snapshot) => snapshot(),
       useState: () => [original, update => { original = typeof update === 'function' ? update(original) : update; }],
       useReducer: () => [0, () => {}],
       useEffect: effect => effects.push(effect)
@@ -91,8 +94,9 @@ function harness(request, parser = fixtureTree, indexedDB) {
   const read = name => fs.readFileSync(path.join(__dirname, name), 'utf8');
   vm.runInContext(read('response-markdown.inc.js') + '\n' + read('thinking-client.inc.js') + '\nthis.component = ZhThinking; this.prepare = zhPrepareResponse;', context);
   return {
-    render(text, active = false, kind = 'response') {
-      const result = context.component({ text, active, kind, threadId: 'thread-1', environmentId: 'env-1', render: t => t });
+    setReading(id) { reading = id; },
+    render(text, active = false, kind = 'response', speechId) {
+      const result = context.component({ text, active, kind, speechId, threadId: 'thread-1', environmentId: 'env-1', render: t => t });
       while (effects.length) effects.shift()();
       return result;
     },
@@ -140,6 +144,48 @@ test('回覆完成後才翻譯正文，保護程式碼、連結和路徑，並�
   assert.equal(toggle.props.children, '查看原文');
   toggle.props.onClick({ stopPropagation() {} });
   assert.equal(h.render(source).props.children[0], source);
+});
+
+test('朗讀與點選跳段使用同一份原文，結束後恢復每則回覆的顯示選擇', async () => {
+  const english = 'The first paragraph has a detailed explanation of the next steps.\n\nRead this paragraph next.';
+  let calls = 0;
+  const h = harness(async (...args) => {
+    calls++;
+    return { translation: args[3].replace(english.split('\n')[0], '第一段說明步驟。').replace('Read this paragraph next.', '接著讀這一段。') };
+  }, bundledParser);
+  const response = id => h.render(english, false, 'response', id);
+  response('one');
+  await h.settle();
+  const chinese = response('one').props.children[0];
+  assert.ok(chinese.includes('接著讀這一段。'));
+  h.setReading('one');
+  assert.equal(response('one'), english);
+  assert.equal(response('two').props.children[0], chinese);
+  h.setReading(null);
+  assert.equal(response('one').props.children[0], chinese);
+  response('one').props.children[1].props.children[0].props.onClick({ stopPropagation() {} });
+  h.setReading('one');
+  assert.equal(response('one'), english);
+  h.setReading(null);
+  assert.equal(response('one').props.children[0], english);
+  assert.equal(calls, 1);
+});
+
+test('朗讀或暫停期間才完成的譯文等朗讀結束才顯示', async () => {
+  let finish;
+  const h = harness(async (...args) => {
+    await new Promise(resolve => { finish = resolve; });
+    return { translation: translated(args[3]) };
+  });
+  const render = () => h.render(source, false, 'response', 'message');
+  h.setReading('message');
+  assert.equal(render(), source);
+  await new Promise(resolve => setImmediate(resolve));
+  finish();
+  await h.settle();
+  assert.equal(render(), source);
+  h.setReading(null);
+  assert.equal(render().props.children[0], translated(source));
 });
 
 test('譯文破壞受保護格式時保留原文，不快取或自動重試，可手動重試', async () => {

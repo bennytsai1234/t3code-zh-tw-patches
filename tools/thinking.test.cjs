@@ -76,7 +76,8 @@ function harness(request, indexedDB) {
     zhMarkdown: { parse: text => ({ type: 'root', children: [{ type: 'text', position: { start: { offset: 0 }, end: { offset: text.length } } }] }) },
     zhTranslateRequest: request,
     zhThinkingRegistryContext: {},
-    $: { useContext: () => null, useState: initial => [initial, () => {}], useReducer: () => [0, () => {}], useEffect: effect => effects.push(effect) },
+    $: { useContext: () => null, useSyncExternalStore: (_, snapshot) => snapshot(),
+      useState: initial => [initial, () => {}], useReducer: () => [0, () => {}], useEffect: effect => effects.push(effect) },
     Z: { jsx: (type, props) => ({ type, props }), jsxs: (type, props) => ({ type, props }) }
   });
   vm.runInContext(fs.readFileSync(path.join(__dirname, 'response-markdown.inc.js'), 'utf8') + '\n' + fs.readFileSync(path.join(__dirname, 'thinking-client.inc.js'), 'utf8') + '\nthis.component = ZhThinking;', context);

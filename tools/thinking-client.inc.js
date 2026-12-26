@@ -60,8 +60,11 @@ function zhThinkingWrite(db, key, translation) {
     }
   });
 }
-function ZhThinking({ text, active = false, environmentId, threadId, render, kind = "thinking" }) {
+// ef is the timeline's read-aloud controller. Only responses with speech enabled need a listener.
+const zhNoSpeech = () => () => {};
+function ZhThinking({ text, active = false, environmentId, threadId, render, kind = "thinking", speechId }) {
   const registry = (0,$.useContext)(zhThinkingRegistryContext);
+  const reading = (0,$.useSyncExternalStore)(speechId ? ef.subscribe : zhNoSpeech, () => !!speechId && ef.isReading(speechId));
   const [original, setOriginal] = (0,$.useState)(false);
   const [, refresh] = (0,$.useReducer)(n => n + 1, 0);
   const [attempt, retry] = (0,$.useReducer)(n => n + 1, 0);
@@ -104,6 +107,9 @@ function ZhThinking({ text, active = false, environmentId, threadId, render, kin
     refresh();
     return () => current.listeners.delete(refresh);
   }, [key, active, needsTranslation, threadId, environmentId, attempt]);
+  // Speech offsets belong to the original text. Keep them aligned while playing or paused,
+  // without resetting the user's display choice or repeating a translation request.
+  if (reading) return render(text);
   if (preparationError) return (0,Z.jsxs)("div", { children: [render(text), (0,Z.jsx)("span", {
     className: "mt-2 text-xs text-muted-foreground", children: preparationError
   })] });

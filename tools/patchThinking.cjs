@@ -54,9 +54,13 @@ edit(/\/client\/assets\/ReadOnlyThreadTimeline-MHu2wcTA\.js$/, src => {
   src = thinking(src, '(0,Z.jsx)(Tu,{text:l.text,cwd:e.cwd,threadRef:{environmentId:e.environmentId,threadId:e.projectedItem.sourceThreadId},lineBreaks:!0})',
     { value: 'l.text', props: 'environmentId:e.environmentId,threadId:e.projectedItem.sourceThreadId' });
   src = patchExpandedReasoningRenderer(src);
-  // AI response body.
+  // The native player and its click-to-seek handler both use the original Markdown for this row.
+  if (!src.includes('t as ef}from"./readAloud-') || !src.includes('o=`${r.routeThreadKey}:${n.message.id}`') ||
+      !src.includes('x=r.readAloudEnabled&&!c') || !src.includes('h=Bx(o,a,i)')) {
+    throw Error('找不到回覆朗讀狀態或訊息識別碼。');
+  }
   src = thinking(src, '(0,Z.jsx)(Tu,{text:u,speechOffsets:x,renderInsights:!0,previewMarkdownFences:!0,cwd:S,agentDirectories:C,threadRef:w,isStreaming:T,streamingId:E,lineBreaks:D,skills:r.skills,headingLevelOffset:3,onUseArtifactTemplate:r.onUseArtifactTemplate,onRunShellCommand:r.onRunShellCommand,onImageExpand:r.onImageExpand,mediaSizes:n.message.mediaSizes})',
-    { value: 'u', props: 'kind:"response",active:T,environmentId:w?.environmentId,threadId:w?.threadId' });
+    { value: 'u', props: 'kind:"response",active:T,speechId:x?o:void 0,environmentId:w?.environmentId,threadId:w?.threadId' });
   return src + '\n' + read('thinking-request.inc.js') + '\n' + bundleMarkdownParser() + '\n' + read('response-markdown.inc.js') + '\n' + read('thinking-client.inc.js');
 });
 writeArchive(input, output, replacements);
