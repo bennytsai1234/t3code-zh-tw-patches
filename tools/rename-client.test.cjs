@@ -57,3 +57,32 @@ test('程式包改名後內容、順序與未改的檔案都保留', async () =>
     fs.rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test('Linux 前端包含 Windows 清單中另存的字型與文件資源，缺少或損壞時停止', async () => {
+  const { readClientFiles } = require('./asarRewrite');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 't3zh-client-files-'));
+  try {
+    const source = path.join(dir, 'source'), archive = path.join(dir, 'server.asar');
+    const prefix = 'apps/server/dist/client', assets = path.join(source, prefix, 'assets');
+    fs.mkdirSync(assets, { recursive: true });
+    fs.writeFileSync(path.join(source, prefix, 'index.html'), 'client');
+    fs.writeFileSync(path.join(source, 'server.mjs'), 'server');
+    const font = Buffer.from([0, 255, 3, 128]);
+    fs.writeFileSync(path.join(assets, 'font.zst'), font);
+    fs.writeFileSync(path.join(assets, 'doc.wasm'), 'document');
+    await asar.createPackageWithOptions(source, archive, { unpack: '*.{zst,wasm}' });
+    const unpacked = path.join(archive + '.unpacked', prefix, 'assets');
+    fs.writeFileSync(path.join(unpacked, 'extra.txt'), 'not in archive');
+    const files = readClientFiles(archive);
+    assert.deepEqual([...files.keys()].sort(), ['assets/doc.wasm', 'assets/font.zst', 'index.html']);
+    assert.deepEqual(files.get('assets/font.zst'), font);
+    assert.equal(files.get('assets/doc.wasm').toString(), 'document');
+    assert.equal(files.get('index.html').toString(), 'client');
+    fs.writeFileSync(path.join(unpacked, 'font.zst'), 'oops');
+    assert.throws(() => readClientFiles(archive), /校驗失敗.*font\.zst/);
+    fs.unlinkSync(path.join(unpacked, 'font.zst'));
+    assert.throws(() => readClientFiles(archive), /ENOENT.*font\.zst/);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});

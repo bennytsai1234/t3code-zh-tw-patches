@@ -7,15 +7,17 @@ const path = require('node:path');
 const { pathToFileURL } = require('node:url');
 const { tmpdir } = require('node:os');
 const { webcrypto } = require('node:crypto');
+const { Script } = require('node:vm');
+const { deviceImport } = require('./deviceTools.cjs');
 const { setTimeout: wait } = require('node:timers/promises');
 const runtime = process.env.T3_ZH_DEVICE_RUNTIME;
 const integration = (name, run) => test(name, { skip: !runtime, timeout: 12000 }, run);
 
-let r, head, run, digest;
-if (runtime)
+let r, head, run, digest, scope;
+if (runtime) {
+  let folder, closeScope;
   before(async () => {
-    const folder = fs.mkdtempSync(path.join(tmpdir(), 't3-device-service-'));
-    after(() => fs.rmSync(folder, { recursive: true, force: true }));
+    folder = fs.mkdtempSync(path.join(tmpdir(), 't3-device-service-'));
     const exe = fs.readFileSync(path.join(runtime, 't3'));
     const raw = exe.toString('latin1');
     // Each SEA asset has two little-endian lengths, for its key and contents.
@@ -31,18 +33,28 @@ if (runtime)
     }
     fs.symlinkSync(path.resolve(runtime, 'node_modules'), path.join(folder, 'node_modules'), 'dir');
     const load = (name) => import(pathToFileURL(path.join(folder, name)));
-    const layer = 'runtimeLayer-vNdvyUXs.mjs';
+    const layer = 'runtimeLayer-DV-cKz0p.mjs';
     fs.appendFileSync(
       path.join(folder, layer),
-      '\nexport{YG as labService,eg as labDigest,jv as labSettings,el as provide,U as gen,af as asResult,' +
-        'G as unit,Rm as fail,stateStream,releaseAgentDeviceSession};\n'
+      '\nexport{Uce as labService,ll as labDigest,E0 as labSettings,df as labScope,ea as provide,W as gen,Da as asResult,' +
+        'Y as unit,Cd as fail,stateStream,releaseAgentDeviceSession,remoteDeviceScript,deviceHubNodeArgs};\n'
     );
     r = await load(layer);
-    const schema = await load('Schema-AYwoXTOC.mjs');
-    run = schema.Bl(schema.e_());
-    digest = schema._s;
-    head = (await load('Stream-R0yZt9Iu.mjs')).At;
+    const schema = await load('Schema-CxVWvKGG.mjs');
+    run = schema.Rl(schema.gg());
+    scope = await run(schema.bf());
+    closeScope = () => run(schema.gf(scope, schema.N_()));
+    digest = schema.rs;
+    head = (await load('Stream-gCcji8DV.mjs')).jt;
   });
+  after(async () => {
+    try {
+      await closeScope?.();
+    } finally {
+      if (folder) fs.rmSync(folder, { recursive: true, force: true });
+    }
+  });
+}
 
 const target = (threadId = 'one', deviceId = 'alpha', hostId = 'local') => ({
   threadId,
@@ -85,6 +97,7 @@ async function make(options = {}) {
       shutdown: (d) =>
         r.gen(function* () {
           results.push(['shutdown', d.id]);
+          if (options.shutdownError) return yield* fail(options.shutdownError);
         }),
     },
     run: () => ok({ code: 1, stderr: 'ffmpeg missing', stdout: '' }),
@@ -131,6 +144,7 @@ async function make(options = {}) {
       )
       .pipe(
         r.provide(r.labSettings, settingsService),
+        r.provide(r.labScope, scope),
         r.provide(r.labDigest, { digest: (alg, data) => digest(webcrypto, alg, data) })
       )
   );
@@ -155,6 +169,31 @@ async function make(options = {}) {
     close: (input) => run(svc.close(input)),
   };
 }
+integration('遠端啟動內容可解析，只在兩個工具套用補丁，保留 Windows 的模擬器視窗防護', () => {
+  const script = r.remoteDeviceScript('isolated-test', 'agent-start');
+  new Script(script);
+  assert.ok(script.includes('const nodeArgs = ' + JSON.stringify(['--import', deviceImport()]) + ';'));
+  assert.equal(script.split('...nodeArgs,').length - 1, 2);
+  assert.match(script, /\.\.\.nodeArgs,\s*hubEntry,\s*"--port"/);
+  assert.match(script, /\.\.\.nodeArgs,\s*agentEntry,\s*"devices",\s*"--json"/);
+  const args = r.deviceHubNodeArgs('hub.js', 'win32');
+  assert.equal(args[0], '--import');
+  assert.match(decodeURIComponent(args[1]), /windowsHide:\s*true/);
+  assert.equal(args.at(-1), 'hub.js');
+});
+
+integration('已開著的面板只會收到手動開啟或明確要求顯示的裝置', async () => {
+  const c = await make();
+  const updates = await run(c.svc.subscribe.pipe(r.provide(r.labScope, scope)));
+  await c.open(target());
+  await c.open(target('two', 'beta'), false);
+  const snapshots = updates.subscription.pollUpTo(Infinity);
+  assert.equal(snapshots.at(-1).revision, (await c.state()).revision);
+  assert.ok(snapshots.every((state) => state.sessions.every((session) => session.threadId === 'two')));
+  assert.equal(snapshots.at(-1).sessions[0].deviceId, 'beta');
+  assert.equal((await c.state()).sessions.length, 2);
+});
+
 integration('背景保留本對話的控制權，不向畫面發佈投影', async () => {
   const c = await make();
   const t = target();
@@ -249,6 +288,7 @@ integration('明確要求關機時只關指定裝置', async () => {
   await c.open(target('two'));
   await c.open(target('one', 'beta'));
   await c.close({ ...target(), shutdown: true });
+  assert.equal(c.results.filter(([kind]) => kind === 'release').length, 2);
   assert.deepEqual(
     c.results.filter(([k]) => k === 'shutdown'),
     [['shutdown', 'alpha']]
@@ -257,6 +297,28 @@ integration('明確要求關機時只關指定裝置', async () => {
     (await c.state()).sessions.map((s) => s.deviceId),
     ['beta']
   );
+});
+integration('關機失敗仍保留控制權與重試途徑，重試只處理原裝置', async () => {
+  const options = { shutdownError: Error('still running') };
+  const c = await make(options);
+  await c.open(target());
+  const close = () => c.close({ ...target(), shutdown: true });
+  await assert.rejects(close(), /still running/);
+  assert.equal((await c.state()).sessions.length, 1);
+  assert.equal((await c.run(c.svc.agentClaims(target('two')))).length, 1);
+  options.shutdownError = null;
+  await close();
+  assert.equal((await c.state()).sessions.length, 0);
+  assert.equal(c.results.filter(([kind]) => kind === 'release').length, 2);
+});
+
+integration('背景模式仍受裝置開關與代理權限限制', async () => {
+  const c = await make();
+  c.settings.enableAgentDeviceAccess = false;
+  assert.equal(await c.run(c.svc.agentReadinessIfSupported('local')), null);
+  c.settings.enableDeviceSupport = false;
+  await assert.rejects(c.open(target()), { _tag: 'DeviceHostUnavailableError' });
+  assert.equal((await c.state()).sessions.length, 0);
 });
 
 integration('服務失聯或閘道暫停時只補試一次，已移除仍視為成功', async () => {

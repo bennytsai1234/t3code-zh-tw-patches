@@ -23,19 +23,17 @@ const dict = loadDict(dictDir);
 const logic = collectLogicStrings(targets.map((t) => t[1]));
 const stats = { used: new Set(), edits: 0 };
 const repl = new Map();
-const isLocaleCatalog = (p, local) =>
-  /\/(?:de|en|es|fr|ja|ko|pt-BR|ru|sv|zh)-[\w-]{8}\.js$/.test(p) &&
-  / as [0-9a-f]{16}\b/.test(fs.readFileSync(local, "utf8").slice(-200));
-const isOtherLocaleAsset = (p) => /\/(?:de|en|es|fr|ja|ko|pt-BR|ru|sv)-[\w-]{8}\.js$/.test(p);
-const catalogs = (lang) => targets.filter(([p, local]) =>
-  p.startsWith(PREFIX + lang + "-") && /^[\w-]{8}\.js$/.test(p.slice(PREFIX.length + lang.length + 1)) && isLocaleCatalog(p, local));
-const englishCatalogs = catalogs("en"), chineseCatalogs = catalogs("zh");
+// Detect catalogs by their exported message keys. A locale can also have a MathJax data module.
+const localeOf = p => /\/([a-z]{2}(?:-[A-Z]{2})?)-[\w-]{8}\.js$/.exec(p)?.[1];
+const catalogs = Map.groupBy(targets.filter(([p, local]) =>
+  localeOf(p) && / as [0-9a-f]{16}\b/.test(fs.readFileSync(local, "utf8").slice(-200))), ([p]) => localeOf(p));
+const englishCatalogs = catalogs.get("en") ?? [], chineseCatalogs = catalogs.get("zh") ?? [];
 if (englishCatalogs.length !== 1 || chineseCatalogs.length !== 1) {
   throw new Error("找不到官方介面的英文或中文詞庫。");
 }
 const englishCatalog = englishCatalogs[0], chineseCatalog = chineseCatalogs[0][0];
 for (const [p, local] of targets) {
-  if (isOtherLocaleAsset(p)) continue;
+  if (p !== chineseCatalog && catalogs.has(localeOf(p))) continue;
   // Preserve the official Chinese catalog's keys and rich messages, with project terms taking precedence.
   const out = p === chineseCatalog
     ? translateCatalog(englishCatalog[1], local, dict, stats)

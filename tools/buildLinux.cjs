@@ -6,15 +6,15 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const { spawnSync } = require('child_process');
-const { readArchive } = require('./asarRewrite');
+const { readClientFiles } = require('./asarRewrite');
 const { patchServer, fitLength } = require('./serverThinking.cjs');
-const { patchDeviceSchema, patchDeviceServer, patchDeviceRuntime } = require('./patchDevice.cjs');
+const { patchDeviceSchema, patchDeviceServer, patchDeviceSsh, patchDeviceRuntime } = require('./patchDevice.cjs');
 const { findAsset, serverKey } = require('./seaAsset.cjs');
 
 const [linuxOrig, windowsOrig, windowsRelease, destination] = process.argv.slice(2);
 if (!destination) throw Error('Usage: node tools/buildLinux.cjs <linux-orig> <windows-orig> <windows-zh-release> <output-directory>');
-const supported = '0.1.17';
-const officialT3 = '1963f98fea9d02fc57255749d5f52ecd023146791b48e80eb9ee5562e3c18e42';
+const supported = '0.1.18';
+const officialT3 = '50835c62e81c30aa7b340d45792f1a5c91dfb29b188db2f5bb3f67505f884193';
 const sha256 = buf => crypto.createHash('sha256').update(buf).digest('hex');
 const output = path.resolve(destination);
 if ([linuxOrig, windowsOrig, windowsRelease].some(p => path.resolve(p) === output)) throw Error('原始與輸出目錄必須不同。');
@@ -40,17 +40,12 @@ function edit(key, transform) {
 }
 edit(serverKey(exe), source => patchServer(patchDeviceServer(source),
   specifier => findAsset(exe, specifier.replace(/^\.\//, '')).source));
-edit('src-DGNVAmGA.mjs', patchDeviceSchema);
-edit('runtimeLayer-vNdvyUXs.mjs', source => patchDeviceRuntime(source, 'linux'));
-
-fs.rmSync(output, { recursive: true, force: true });
-fs.mkdirSync(output, { recursive: true });
-fs.writeFileSync(path.join(output, 't3'), t3, { mode: 0o755 });
+edit('model-DXvw9MEl.mjs', patchDeviceSchema);
+edit('rawAsset-ZZY_I_6I.mjs', patchDeviceSsh);
+edit('runtimeLayer-DV-cKz0p.mjs', source => patchDeviceRuntime(source, 'linux'));
 
 // Client: the Linux files must match the Windows original before the Windows translation is used.
-const prefix = 'apps/server/dist/client/';
-const clientOf = archive => new Map(archive.files.filter(([p]) => p.startsWith(prefix)).map(([p, e]) => [p.slice(prefix.length), archive.read(e)]));
-const originalClient = clientOf(readArchive(path.join(windowsOrig, 'server.asar')));
+const originalClient = readClientFiles(path.join(windowsOrig, 'server.asar'));
 const linuxClient = [];
 (function walk(dir, rel) {
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
@@ -62,7 +57,13 @@ const linuxClient = [];
 const differing = linuxClient.filter(r => !originalClient.get(r)?.equals(fs.readFileSync(path.join(linuxOrig, 'client', r))));
 if (differing.length || linuxClient.length !== originalClient.size) throw Error(`Linux 前端與 Windows 官方前端不同：${differing.slice(0, 5).join(', ') || '檔案數不同'}`);
 if (JSON.parse(fs.readFileSync(path.join(windowsRelease, 'patch-manifest.json'), 'utf8')).version !== supported) throw Error(`Windows 補丁成品不是 ${supported} 的建置。`);
-const releaseClient = clientOf(readArchive(path.join(windowsRelease, 'server.asar')));
+const releaseClient = readClientFiles(path.join(windowsRelease, 'server.asar'));
+if (releaseClient.size !== originalClient.size) throw Error('Windows 補丁前端檔案數與原版不同。');
+
+// Keep any previous build intact until both archives and their external assets have passed verification.
+fs.rmSync(output, { recursive: true, force: true });
+fs.mkdirSync(output, { recursive: true });
+fs.writeFileSync(path.join(output, 't3'), t3, { mode: 0o755 });
 const lines = [];
 for (const [r, buf] of [...releaseClient].sort(([a], [b]) => (a < b ? -1 : 1))) {
   fs.mkdirSync(path.dirname(path.join(output, 'client', r)), { recursive: true });
@@ -70,6 +71,6 @@ for (const [r, buf] of [...releaseClient].sort(([a], [b]) => (a < b ? -1 : 1))) 
   lines.push(`${sha256(buf)}  client/${r}`);
 }
 fs.writeFileSync(path.join(output, 'SHA256SUMS'), `${sha256(t3)}  t3\n${lines.join('\n')}\n`);
-fs.writeFileSync(path.join(output, 'patch-manifest.json'), JSON.stringify({ version: supported, platform: 'linux-x64', upstreamCommit: '7d83e0cad934', official: { t3: officialT3 }, hashes: { t3: sha256(t3) } }, null, 2) + '\n');
+fs.writeFileSync(path.join(output, 'patch-manifest.json'), JSON.stringify({ version: supported, platform: 'linux-x64', upstreamCommit: '54edf6af83e7', official: { t3: officialT3 }, hashes: { t3: sha256(t3) } }, null, 2) + '\n');
 console.log(`前端：${linuxClient.length} 個檔案與 Windows 官方前端相同，已換成繁中版。`);
 console.log(`已建置 ${output}`);

@@ -7,7 +7,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 const acorn = require('acorn');
 const patch = require('./patchDevice.cjs');
-const localClient = path.join(__dirname, '../builds/0.1.17/linux-orig/client');
+const localClient = path.join(__dirname, '../builds/0.1.18/linux-orig/client');
 const client = process.env.T3_ZH_DEVICE_CLIENT || (existsSync(localClient) && localClient);
 const baseline = process.env.T3_ZH_DEVICE_BASELINE;
 const integration = (name, run) => test(name, { skip: !client, timeout: 10000 }, run);
@@ -25,7 +25,7 @@ function functionText(src, name) {
 
 test('工具預設在背景操作，只有明確要求顯示才交給面板，沿用原本的工作區', () => {
   const fixture = [
-    'function* open(e,a){return [{deviceId:a.id,platform:a.platform},{workspaceRoot:yield*workspace()}]}',
+    'function* open(e,o){return [{deviceId:o.id,platform:o.platform},{workspaceRoot:yield*workspace()}]}',
     "// Boots it if needed and shows it in the user's Device panel.",
     '// The user is watching ${e.name} (${e.version}) in the Device panel.',
     "// what is open in this thread's Device panel",
@@ -44,13 +44,13 @@ test('工具預設在背景操作，只有明確要求顯示才交給面板，�
 
 test('收起裝置面板不會另開浮窗，瀏覽器原本的選項仍有效', () => {
   const fixture = [
-    'function keys(t,r,i){return t.sessions.filter(e=>r(e)!==void 0).map(YC)}',
-    'function Yae(e,t,n){(n===null||$C(n,e.threadId,t))&&KC.getState().open(e,t)}',
-    'function hide(e,t,n){n.autoShowFloatingPreview&&(t.kind===`browser`?Xae(e,t.tabId,n.previewState):Yae(e,t,n.deviceState))}'
+    'function keys(t,r,i){return t.sessions.filter(e=>r(e)!==void 0).map(XZ)}',
+    'function d6e(e,t,n){(n===null||eQ(n,e.threadId,t))&&VZ.getState().open(e,t)}',
+    'function hide(e,t,n){n.autoShowFloatingPreview&&(t.kind===`browser`?f6e(e,t.tabId,n.previewState):d6e(e,t,n.deviceState))}'
   ].join('\n');
   const opened = [];
   const hide = vm.runInNewContext(patch.patchDevicePanel(fixture) + '\nhide', {
-    Xae: (thread, tab) => opened.push([thread, tab])
+    f6e: (thread, tab) => opened.push([thread, tab])
   });
   hide('one', { kind: 'device' }, { autoShowFloatingPreview: true });
   hide('one', { kind: 'browser', tabId: 'a' }, { autoShowFloatingPreview: false });
@@ -59,11 +59,11 @@ test('收起裝置面板不會另開浮窗，瀏覽器原本的選項仍有效',
 });
 
 integration('裝置短暫離線後不會重新叫出關掉的預覽，明確再次顯示仍可開啟', () => {
-  const src = moduleText('main-B7818G9c.js', patch.patchDevicePanel);
+  const src = moduleText('PierreEntryIcon-DWjsIoyw.js', patch.patchDevicePanel);
   const calls = [];
-  const apply = vm.runInNewContext('(' + functionText(src, 'Jae') + ')', {
-    XC: new Map(), QC: new Map(), YC: s => JSON.stringify(s), ZC: () => '', dc: (env, thread) => thread,
-    KC: { getState: () => ({ byThreadKey: {}, open: thread => calls.push(thread) }) }
+  const apply = vm.runInNewContext('(' + functionText(src, 'u6e') + ')', {
+    ZZ: new Map(), $Z: new Map(), XZ: s => JSON.stringify(s), QZ: () => '', _i: (env, thread) => thread,
+    VZ: { getState: () => ({ byThreadKey: {}, open: thread => calls.push(thread) }) }
   });
   const item = { hostId: 'host', id: 'alpha', platform: 'android' };
   const session = { threadId: 'one', hostId: 'host', deviceId: 'alpha', openedAt: 'first' };
@@ -78,7 +78,7 @@ integration('裝置短暫離線後不會重新叫出關掉的預覽，明確再�
 });
 
 function viewer(responses = []) {
-  const src = moduleText('DeviceStreamView-DJ_uQi5U.js', patch.patchDeviceStream);
+  const src = moduleText('DeviceStreamView-Tn3k2RN6.js', patch.patchDeviceStream);
   const document = new EventTarget();
   document.hidden = false;
   const timers = new Map(), sockets = [], status = [], probes = [], auth = [];
@@ -98,10 +98,10 @@ function viewer(responses = []) {
         signal.addEventListener('abort', () => reject(Error('aborted')), { once: true }));
       return { status: code, ok: code === 200, json: async () => ({ error: 'device alpha is not connected' }) };
     },
-    he: url => url, Sn: () => true, tn: 2000, Re: () => ({ clear() {} }),
-    en: 5000, Yt: 1000, Xt: 15000, Ut: () => null, n: () => true, f: x => x
+    me: url => url, Gn: () => true, Tn: 2000, Le: () => ({ clear() {} }),
+    wn: 5000, yn: 1000, bn: 15000, pn: () => null, te: () => true, F: x => x
   };
-  const raw = functionText(src, 'Fn');
+  const raw = functionText(src, 'ir');
   const entry = baseline ? '(' + raw + ')' :
     functionText(src, 'zhDeviceWatch') + '\n(...args)=>zhDeviceWatch(' + raw + ', ...args)';
   const create = vm.runInNewContext(entry, env, { timeout: 1000 });

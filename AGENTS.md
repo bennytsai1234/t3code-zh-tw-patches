@@ -10,8 +10,9 @@
 
 1. `prepareAppearance.cjs`：外觀修正，依 `appearance-fix/changes-0.0.45.json` 的原文改寫。`server.asar` 前端的等寬字型判斷改成快取加簡化量測（原本每個字型量 32 次，字型多時外觀頁卡死）；`app.asar` 的 `main.cjs` 加上全域 `unhandledRejection`、視窗外觀呼叫與系統主題事件的防護。用正規表示式找函式，名稱每版不同也能套。
 2. `patchThinking.cjs`：後端翻譯路由（`thinking-server.inc.js`，借用內建的語音轉錄整理產生譯文，不改供應商程式），由 `serverThinking.cjs` 插在伺服器模組的 OTLP traces 路由旁（與 Linux 共用）；前端附加環境請求（`thinking-runtime.inc.js`）、等待連線與請求（`thinking-request.inc.js`）、正文 Markdown 保護（`response-markdown.inc.js`，用 `markdownParser.cjs` 從 `package.json` 鎖定的套件打包的 CommonMark＋GFM 解析器，不借用官方前端；建置最後確認介面翻譯步驟沒改到它）、顯示元件與本機快取（`thinking-client.inc.js`），再換掉五個思考顯示接點（展開工作記錄的那個在 `patchThinkingRender.cjs`）與 AI 回覆正文接點。
+   朗讀回覆期間暫時顯示原文。移植時核對訊息識別碼、朗讀狀態和選取文字後的「從這裡朗讀」接點，避免用譯文字數定位原文。
    同一步驟用 `patchCodexUsage.cjs` 修正 Windows 的 Codex 用量查詢條件。移植時核對初次載入與重新整理仍共用該判斷，並保留自訂端點的顯示。
-3. `apply.js`：介面翻譯，規則見下方「翻譯規則」。官方中文詞庫沒有對應譯文的句子，由 `translate.js` 的 `createTaiwanTextConverter` 簡轉繁，桌面外殼共用；補正與臺灣用詞放在 `translations/taiwan-terms.json`。
+3. `apply.js`：介面翻譯，規則見下方「翻譯規則」。專案翻譯表沒有對應譯文的官方中文句子，由 `translate.js` 的 `createTaiwanTextConverter` 簡轉繁，桌面外殼共用；補正與臺灣用詞放在 `translations/taiwan-terms.json`。
 4. `patchLabels.cjs`：模型選項等標籤只在 React 最後顯示時翻譯，不改選項值。
 5. `renameClient.cjs`：依改完的內容把前端模組全部換新檔名，並更新互相引用與 `.vite/manifest.json`。伺服器讓瀏覽器把清單裡的檔案快取一年，沿用官方檔名會一直看到舊譯文。
 6. `applyDesktop.js`：桌面外殼逐字取代，`count` 是該字串應出現的次數。
@@ -20,7 +21,7 @@
 
 ### Linux 伺服器
 
-`node tools/buildLinux.cjs <linux-orig> <windows-orig> <windows-zh-release> <輸出>` 要先有 Windows 建置。Linux 的 `t3` 是 Node 單一執行檔，伺服器的每個模組各是一個內嵌資源，以檔名為鍵（`seaAsset.cjs` 找出位置），分塊與壓縮後的名稱都和 Windows 不同。`serverThinking.cjs` 不寫死名稱：路由用到的名稱從 OTLP traces 路由讀出，其餘從伺服器模組匯入的模組中找宣告並匯出它的那一個，另加 `import` 借用，所以兩個平台走同一段程式。改完從模組尾端刪掉等量的 `/* @__PURE__ */` 註記、補空白，長度不變，執行檔其他位元不動。前端與 Windows 官方前端逐檔相同才沿用 Windows 的 zh-release。安裝與還原用 `installLinux.cjs`，在 Linux 電腦上執行，用法見 README。
+`node tools/buildLinux.cjs <linux-orig> <windows-orig> <windows-zh-release> <輸出>` 要先有 Windows 建置。Linux 的 `t3` 是 Node 單一執行檔，伺服器的每個模組各是一個內嵌資源，以檔名為鍵（`seaAsset.cjs` 找出位置），分塊與壓縮後的名稱都和 Windows 不同。`serverThinking.cjs` 不寫死名稱：路由用到的名稱從 OTLP traces 路由讀出，其餘從伺服器模組匯入的模組中找宣告並匯出它的那一個，另加 `import` 借用，所以兩個平台走同一段程式。改完從模組尾端刪掉等量的 `/* @__PURE__ */` 註記、補空白，長度不變，執行檔其他位元不動。`readClientFiles` 同時讀取程式包內的前端和清單指定的 `server.asar.unpacked` 外部資源，核對外部檔案的大小與 SHA256。Linux 前端與 Windows 官方前端逐檔相同才沿用 Windows 的 zh-release。安裝與還原用 `installLinux.cjs`，在 Linux 電腦上執行，用法見 README。
 
 ## 移植到新版
 
@@ -29,11 +30,11 @@
 上游每次發版都會重新壓縮前端，模組檔名與壓縮後的變數名稱整批改變。暫存檔放 `work/<版本>/`（不進 Git）。每一步做到條件成立再往下：
 
 1. **取得官方程式包**：Linux 執行檔用 `gh release download v<版本> -R pingdotgg/t3code -p 't3-<版本>-linux-x64.tar.gz' -p SHA256SUMS`，核對後解出 `t3` 與 `client/` 到 `builds/<版本>/linux-orig`。Windows：`gh release download v<版本> -R pingdotgg/t3code -p 'T3-Code-<版本>-x64.exe' -p latest.yml`，核對安裝檔 SHA512 與 `latest.yml` 相同；用 7-Zip 解出 `$PLUGINSDIR/app-64.7z`，再解出其中的 `resources`，把兩份 `.asar` 與 `.unpacked` 複製到 `builds/<版本>/orig`。
-2. **更新版本鎖定**：`tools/build.cjs` 的版本、兩份 `.asar` 的 SHA256、上游 commit；版本也改 `tools/checkVersion.cjs`、`tools/install.ps1`、`tools/prepareAppearance.cjs`。Linux 改 `tools/buildLinux.cjs` 的版本、`t3` 的 SHA256、上游 commit，以及 `tools/installLinux.cjs` 的版本與 SHA256。
+2. **更新版本鎖定**：`tools/build.cjs` 的版本、兩份 `.asar` 的 SHA256、上游 commit；版本也改 `tools/checkVersion.cjs`、`tools/install.ps1`、`tools/prepareAppearance.cjs`。Linux 改 `tools/buildLinux.cjs` 的版本、`t3` 的 SHA256、上游 commit，以及 `tools/installLinux.cjs` 的版本與 SHA256。以 `git grep` 核對 `tools/*.test.cjs` 內成品路徑的版本，完整驗收時確認沒有測試被跳過。
 3. **解出新舊前端**：`node tools/extractClient.cjs <舊版 server.asar> work/<版本>/old`、`node tools/extractClient.cjs builds/<版本>/orig/server.asar work/<版本>/new`。舊版程式包從目前安裝或上一版的 `orig` 取得。
-4. **對應新名稱**，做到建置不再停住：版本鎖定的接點在 `patchThinking.cjs`、`patchThinkingRender.cjs`、`patchLabels.cjs`；`serverThinking.cjs` 只依賴 OTLP 路由與文字產生服務 layer 的形狀，停住時照錯誤訊息對照新版伺服器模組。附加程式開頭的註解列出它借用的模組內名稱。在新舊版用不會被壓縮的文字找同一段程式：錯誤訊息、`isUnauthorizedResponse`、`preparedConnectionValueAtom`、`fetchEnvironmentSessionState`、Tailwind class、`` `Thinking`:`Thought` ``、`message.streaming`；確認正文接點只接 AI 回覆。`node tools/inspect.cjs <檔案> <文字> [前後字數] [筆數]` 印出前後文。新名稱以新版同一位置的用法為準，再用 acorn 確認它是附加模組的最上層宣告（import 或頂層變數）：V8 語法檢查抓不到借錯的名稱，只有執行時才壞。相關測試的替身名稱一併改，`npm test --prefix tools` 要全過。Windows 建置通過後再做 Linux；Linux 停住時用 `node tools/seaAsset.cjs builds/<版本>/linux-orig/t3 server work/<版本>/linux.mjs` 取出伺服器模組對照。
+4. **對應新名稱**，做到建置不再停住：版本鎖定的接點在 `patchThinking.cjs`、`patchThinkingRender.cjs`、`patchLabels.cjs`；`serverThinking.cjs` 只依賴 OTLP 路由與文字產生服務 layer 的形狀，停住時照錯誤訊息對照新版伺服器模組。附加程式開頭的註解列出它借用的模組內名稱。在新舊版用不會被壓縮的文字找同一段程式：錯誤訊息、`isUnauthorizedResponse`、`preparedConnectionValueAtom`、`fetchEnvironmentSessionState`、Tailwind class、`` `Thinking`:`Thought` ``、`message.streaming`；確認正文接點只接 AI 回覆。0.1.18 的 Windows 翻譯路由位於 `server.mjs`，另有檔名包含雜湊的同名前綴檔案，依路由內容辨別。`node tools/inspect.cjs <檔案> <文字> [前後字數] [筆數]` 印出前後文。新名稱以新版同一位置的用法為準，再用 acorn 確認它是附加模組的最上層宣告（import 或頂層變數）：V8 語法檢查抓不到借錯的名稱，只有執行時才壞。相關測試的替身名稱一併改，`npm test --prefix tools` 要全過。Windows 建置通過後再做 Linux；Linux 停住時用 `node tools/seaAsset.cjs builds/<版本>/linux-orig/t3 server work/<版本>/linux.mjs` 取出伺服器模組對照。
 5. **補翻**：`node tools/newStrings.cjs work/<版本>/old work/<版本>/new work/<版本>/new.json` 列出新版新增、翻譯表沒有、而且會被翻譯的字串，每條附原始碼片段。翻好放進 `translations/client/` 新的編號檔，照下方「翻譯規則」。檔名是 8 碼大寫英數（如 `77XECAW3`）與 `lazy` 的模組是圖表繪製器 pele，列出的是 SVG 樣板與語法錯誤，不翻。重跑建置，`apply.js` 的 `used` 應增加新增的條數。桌面外殼出現 `expected N got M` 時，看新版是否多了同樣的標籤，再改 `count`。
-6. **實測**：Linux 在 Linux 電腦上複製一份 `~/.t3/runtime/versions/<版本>` 到 `/tmp/<資料夾>/runtime/versions/`，以 `T3CODE_HOME=/tmp/<資料夾>` 執行 `installLinux.cjs` 安裝，再用其中的 `t3 serve --port 3899 --host 127.0.0.1 --no-browser` 開測試伺服器，經 `ssh -L 3899:127.0.0.1:3899` 用瀏覽器做下面同樣的檢查。Windows 用獨立資料夾開測試伺服器，不碰使用者正在用的 T3 Code：環境變數 `ELECTRON_RUN_AS_NODE=1`、`T3CODE_HOME=<空資料夾>`、`T3CODE_PORT=3899`、`T3CODE_NO_BROWSER=1`，用解出的官方執行檔跑 `<zh-release>/server.asar/apps/server/dist/bin.mjs`，以記錄印出的 pairing URL 開瀏覽器。確認介面為繁體中文、翻譯路由未登入回 401。實測只用最便宜的模型：對話選 Claude Haiku 5.5，因為只有 Claude 會輸出畫面上看得到的思考摘要；文字產生模型用 GPT-6-Luna、思考程度 low（新環境的預設值）。執行模式改成「需確認」，提示裡要求不動檔案。確認思考與回覆正文都能顯示譯文、切換原文；正文中的程式碼、路徑與連結保持可用。重新整理後展開工作記錄及回覆直接顯示譯文，不再送翻譯請求，才算通過。
+6. **實測**：Linux 在 Linux 電腦上複製一份 `~/.t3/runtime/versions/<版本>` 到 `/tmp/<資料夾>/runtime/versions/`，以 `T3CODE_HOME=/tmp/<資料夾>` 執行 `installLinux.cjs` 安裝，再用其中的 `t3 serve --port 3899 --host 127.0.0.1 --no-browser` 開測試伺服器，經 `ssh -L 3899:127.0.0.1:3899` 用瀏覽器做下面同樣的檢查。Windows 用獨立資料夾開測試伺服器，不碰使用者正在用的 T3 Code：環境變數 `ELECTRON_RUN_AS_NODE=1`、`T3CODE_HOME=<空資料夾>`、`T3CODE_PORT=3899`、`T3CODE_NO_BROWSER=1`，用解出的官方執行檔跑 `<zh-release>/server.asar/apps/server/dist/bin.mjs`，以記錄印出的 pairing URL 開瀏覽器。確認介面為繁體中文、翻譯路由未登入回 401。實測只用最便宜的模型：對話選 Claude Haiku 5.5，因為只有 Claude 會輸出畫面上看得到的思考摘要；文字產生模型用 GPT-6-Luna、思考程度 low（新環境的預設值）。執行模式改成「需確認」，提示裡要求不動檔案。確認思考與回覆正文都能顯示譯文、切換原文；正文中的程式碼、路徑與連結保持可用。重新整理後展開工作記錄及回覆直接顯示譯文，不再送翻譯請求，才算通過。檢查朗讀時使用兩段原文與長度不同的譯文，分別從反白第二段、播放中點第二段進入，確認朗讀的起點，並檢查停止後恢復原先選擇。
 7. **收尾**：README 開頭改成新版本，「目前版本未實測」只留這次沒測到的項目；commit message 寫下做過的實測、名稱對應與沒測到的部分。
 
 ## 翻譯規則
@@ -43,7 +44,7 @@
 - 被拆成片段的句子要看 `newStrings.cjs` 給的片段，確認拼起來通順，並確認該片段在整個程式包只用在那裡。只有英文複數 `s` 的片段無法單獨翻，整句保留英文；外層樣板不在顯示位置時（例如 `error` 屬性），內層片段也不要翻，以免中英混排。
 - 保留英文：程式拿來比對的標籤（`Commit`、`Push`、`Default`、`Custom`、按鍵名稱等）、傳給 AI 代理的文字（`utils-*.js` 裡工具 schema 的說明與工具錯誤、`html_preview` 說明、計畫與附件標記）、品牌與模型名稱、logo 旁的 `Code`、伺服器傳來的資料（對話預設標題、模型選項值）。
 - 用詞沿用既有翻譯：thread＝對話、machine＝電腦、worktree＝工作樹、tunnel＝通道、compact＝壓縮、snooze＝延後、subagent＝子代理；上下文用量的 token 譯「權杖」。
-- 官方中文詞庫的錯字與用詞改 `translations/taiwan-terms.json`，不要逐句補進 `translations/client/`，因為帶插入值的句子只經過簡轉繁。`phrases` 補正跨詞誤配（例如 `提交并推送` 裡的 `交并`），`terms` 換成臺灣用詞，最長的優先，一詞多義用較長的鍵保留例外（例如 `主機名額`）。
+- 官方中文詞庫的錯字與用詞改 `translations/taiwan-terms.json`，不要逐句補進 `translations/client/`，因為帶插入值的句子只經過簡轉繁。`phrases` 補正跨詞誤配（例如 `提交并推送` 裡的 `交并`），`fragments` 只比對富文字中完整的獨立片段，`terms` 換成臺灣用詞，最長的優先，一詞多義用較長的鍵保留例外（例如 `主機名額`）。
 - 建置停在「簡轉繁可能誤配詞語」時，看訊息引用的原文：轉錯就補 `phrases`，轉對就把該詞加入 `reviewed`。這項檢查比對整句轉換與逐詞轉換，斷詞結果也相同的誤配不會被發現，補翻後仍要看過畫面。
 
 ## 安裝到使用者的程式

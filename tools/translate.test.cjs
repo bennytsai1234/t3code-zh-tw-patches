@@ -50,6 +50,7 @@ test('簡轉繁不把跨詞的字誤認成成語或罕用詞', () => {
   const convert = createTaiwanTextConverter();
   for (const [source, expected] of [
     [' 个中有 ', ' 個中有 '],
+    [' 个中 ', ' 個中 '],
     [' 个旧版本', ' 個舊版本'],
     ['提交并推送到默认分支？', '提交並推送到預設分支？'],
     ['保存并发送 (', '儲存並傳送 ('],
@@ -81,11 +82,73 @@ test('官方中文用詞換成本專案的臺灣說法，一詞多義依上下�
     ['这会把该 pull request 的代码放到新的工作树中', '這會把該 pull request 的程式碼放到新的工作樹中'],
     [' 的代码', ' 的驗證碼'],
     ['未配置用量来源。', '未設定用量來源。'],
+    ['系统托盘', '系統匣'],
+    ['检查提供商的状态', '檢查供應商的狀態'],
+    ['跳过代码块', '跳過程式碼區塊'],
+    ['全宽', '滿版'],
+    ['完整', '完整'],
+    [' 字体', '名稱'],
+    ['排版 字体 字号', '排版 字型 字型大小'],
+    ['使用相同的 token)', '使用相同的 權杖)'],
+    ['上撤销此会话？', '上撤銷這個登入連線？'],
+    ['批准该代码', '核准該驗證碼'],
+    [' 个 token', ' 個權杖'],
+    [' token)', ' 個權杖)'],
+    [' token', ' 權杖'],
+    ['检查 tokenizer 与 token_count', '檢查 tokenizer 與 token_count'],
+    ['已使用 12 个 token。', '已使用 12 個權杖。'],
+    ['“', '「'],
+    ['”', '」'],
+    ['使用 `simlock --gateway token create`', '使用 `simlock --gateway token create`'],
     ['使用 `/会话/个中` 或 https://example.com/会话', '使用 `/会话/个中` 或 https://example.com/会话'],
   ]) assert.equal(convert(source), expected);
+});
+
+const patchedServer = process.env.T3_ZH_TEST_SERVER_ASAR ?? path.join(__dirname, '../builds/0.1.18/zh-release/server.asar');
+test('語音設定以臺灣繁中顯示語言名稱，其他語系仍使用原本的名稱', { skip: !fs.existsSync(patchedServer) }, () => {
+  const { readArchive } = require('./asarRewrite');
+  const archive = readArchive(patchedServer);
+  const [, entry] = archive.files.find(([p]) => /\/VoiceInputSetup-[\w-]{8}\.js$/.test(p));
+  const source = archive.read(entry).toString();
+  const expression = source.match(/new Intl\.DisplayNames\(\[[^\]]+\],\{type:`language`\}\)/)[0];
+  for (const t of ['zh', 'en', 'ja']) {
+    const labels = require('node:vm').runInNewContext(expression, { Intl, t });
+    const expected = new Intl.DisplayNames([t === 'zh' ? 'zh-TW' : t], { type: 'language' });
+    assert.equal(labels.of('en'), expected.of('en'));
+    assert.equal(labels.of('ja'), expected.of('ja'));
+  }
 });
 
 test('沒有核對過的跨詞誤配會停住並指出文字', () => {
   const convert = createTaiwanTextConverter();
   assert.throws(() => convert('旧表格'), /誤配詞語：「旧表格」轉成「舊錶格」/);
+});
+
+test('只改官方中文詞庫，其他語言即使和專案譯詞撞字也保留原文', async () => {
+  const asar = require('@electron/asar');
+  const { execFileSync } = require('node:child_process');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 't3zh-catalog-test-'));
+  try {
+    const source = path.join(dir, 'source'), prefix = 'apps/server/dist/client/assets/';
+    const assets = path.join(source, prefix), dict = path.join(dir, 'dict');
+    fs.mkdirSync(assets, { recursive: true });
+    fs.mkdirSync(dict);
+    fs.writeFileSync(path.join(dict, '01.json'), JSON.stringify({ Agent: '代理' }));
+    const catalog = text => 'var a=`' + text + '`,b={abcdef0123456789:a};export{b as default,a as abcdef0123456789};';
+    for (const lang of ['en', 'zh', 'pl', 'pt-BR']) {
+      fs.writeFileSync(path.join(assets, lang + '-12345678.js'), catalog(lang === 'zh' ? '智能体' : 'Agent'));
+    }
+    fs.writeFileSync(path.join(assets, 'en-abcdefgh.js'), 'var e=`Agent`;export{e as default};');
+    fs.writeFileSync(path.join(assets, 'ui-abcd1234.js'), 'render({children:`Agent`})');
+    const input = path.join(dir, 'original.asar'), output = path.join(dir, 'patched.asar');
+    await asar.createPackage(source, input);
+    execFileSync(process.execPath, [path.join(__dirname, 'apply.js'), input, output, dict]);
+    const read = name => asar.extractFile(output, prefix + name + '.js').toString();
+    assert.match(read('zh-12345678'), /代理/);
+    for (const lang of ['en', 'pl', 'pt-BR']) assert.equal(read(lang + '-12345678'), catalog('Agent'), lang);
+    assert.equal(read('en-abcdefgh'), 'var e=`Agent`;export{e as default};');
+    assert.match(read('ui-abcd1234'), /代理/);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
 });

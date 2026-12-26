@@ -125,16 +125,18 @@ function catalogText(node) {
 // Official Simplified text to Taiwan usage. translations/taiwan-terms.json holds the corrections:
 // phrases  - Simplified text whose OpenCC dictionary match crosses a word boundary (`交并` in `提交并推送`)
 // reviewed - words the segmenter splits although the phrase conversion is right
+// fragments - standalone parts of rich messages, never substrings of other messages
 // terms    - converted words replaced by this project's wording; the longest match wins, so a longer key guards an exception
 function createTaiwanTextConverter() {
   const { ConverterFactory, Locale } = require("opencc-js/cn2t");
-  const { phrases, reviewed, terms } = JSON.parse(fs.readFileSync(path.join(__dirname, "../translations/taiwan-terms.json"), "utf8"));
+  const { phrases, reviewed, fragments, terms } = JSON.parse(fs.readFileSync(path.join(__dirname, "../translations/taiwan-terms.json"), "utf8"));
   const [simplified, ...rest] = Locale.from.cn;
   const from = [[Object.entries(phrases), ...simplified], ...rest];
   const toTraditional = ConverterFactory(from);
   const toTaiwan = ConverterFactory(from, Locale.to.twp);
   const segmenter = new Intl.Segmenter("zh-Hans", { granularity: "word" });
-  const termPattern = new RegExp(Object.keys(terms).sort((a, b) => b.length - a.length).join("|"), "g");
+  const termPattern = new RegExp(Object.keys(terms).sort((a, b) => b.length - a.length)
+    .map(word => word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|"), "g");
 
   // A character that converts differently inside its own word means a dictionary phrase matched across words.
   function assertWordBoundaries(text) {
@@ -156,6 +158,7 @@ function createTaiwanTextConverter() {
 
   // An English replacement (`rebase`) is set off from the Chinese around it.
   const applyTerms = text => text.replace(termPattern, (word, at, all) => {
+    if (/\w$/.test(word) && /\w/.test(all[at + word.length] ?? "")) return word;
     const term = terms[word];
     if (!/^[\x20-\x7e]+$/.test(term)) return term;
     const isHan = char => /\p{Script=Han}/u.test(char ?? "");
@@ -164,7 +167,10 @@ function createTaiwanTextConverter() {
 
   // Code spans and URLs stay as written.
   return text => text.split(/(\x60[^\x60]*\x60|https?:\/\/[^\s]+)/).map((part, i) => {
-    if (i % 2 || !/\p{Script=Han}/u.test(part)) return part;
+    if (i % 2) return part;
+    if (part === text && Object.hasOwn(fragments, part)) return fragments[part];
+    // Units and quotation marks can be separate parts of a rich message.
+    if (!/\p{Script=Han}/u.test(part)) return Object.hasOwn(terms, part) ? terms[part] : part;
     assertWordBoundaries(part);
     return applyTerms(toTaiwan(part));
   }).join("");
@@ -189,7 +195,7 @@ function translateCatalog(englishFile, chineseFile, dict, stats) {
     let translation = overrides.get(node);
     if (translation === undefined) {
       const text = catalogText(node);
-      if (!text || !/\p{Script=Han}/u.test(text)) return;
+      if (!text) return;
       const context = contextOf(ancestors, node).ctx;
       if (context === "key" || context === "ckey") return;
       translation = convert(text);

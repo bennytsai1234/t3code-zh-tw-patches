@@ -60,8 +60,29 @@ function zhThinkingWrite(db, key, translation) {
     }
   });
 }
-function ZhThinking({ text, active = false, environmentId, threadId, render, kind = "thinking" }) {
+// "Read from here" needs the Markdown actually rendered at the selection. A translation
+// preserves line breaks, not word order, so seek to the corresponding original line.
+const zhSpeechViews = new WeakMap();
+function zhReadFromHere(locate, id, text, node, offset) {
+  let view = node;
+  while (view && !zhSpeechViews.has(view)) view = view.parentNode;
+  if (!view) return locate(id, text, node, offset);
+  const translated = zhSpeechViews.get(view);
+  const position = locate(id, translated, node, offset);
+  if (position === null) return null;
+  let lines = translated.slice(0, position).match(/\r\n?|\n/g)?.length ?? 0;
+  if (!lines) return 0;
+  for (const match of text.matchAll(/\r\n?|\n/g)) {
+    if (--lines === 0) return match.index + match[0].length;
+  }
+  return null;
+}
+
+// ef is the timeline's read-aloud controller. Only responses with speech enabled need a listener.
+const zhNoSpeech = () => () => {};
+function ZhThinking({ text, active = false, environmentId, threadId, render, kind = "thinking", speechId }) {
   const registry = (0,$.useContext)(zhThinkingRegistryContext);
+  const reading = (0,$.useSyncExternalStore)(speechId ? ef.subscribe : zhNoSpeech, () => !!speechId && ef.isReading(speechId));
   const [original, setOriginal] = (0,$.useState)(false);
   const [, refresh] = (0,$.useReducer)(n => n + 1, 0);
   const [attempt, retry] = (0,$.useReducer)(n => n + 1, 0);
@@ -104,6 +125,9 @@ function ZhThinking({ text, active = false, environmentId, threadId, render, kin
     refresh();
     return () => current.listeners.delete(refresh);
   }, [key, active, needsTranslation, threadId, environmentId, attempt]);
+  // Speech offsets belong to the original text. Keep them aligned while playing or paused,
+  // without resetting the user's display choice or repeating a translation request.
+  if (reading) return render(text);
   if (preparationError) return (0,Z.jsxs)("div", { children: [render(text), (0,Z.jsx)("span", {
     className: "mt-2 text-xs text-muted-foreground", children: preparationError
   })] });
@@ -117,8 +141,14 @@ function ZhThinking({ text, active = false, environmentId, threadId, render, kin
     type: "button", className: "text-xs underline", onClick: e => { e.stopPropagation(); zhThinkingResults.delete(key); retry(); }, children: "重試翻譯"
   })] }, "error"));
   else controls.push((0,Z.jsx)("span", { children: active ? (kind === "response" ? "回覆完成後自動翻譯" : "區塊完成後自動翻譯") : (kind === "response" ? "正在翻譯回覆…" : "正在翻譯思考內容…") }, "pending"));
-  return (0,Z.jsxs)(kind === "response" ? "div" : "span", { className: kind === "response" ? "min-w-0" : "whitespace-normal", children: [
-    render(!original && entry?.status === "done" ? entry.translation : text),
+  const translated = !original && entry?.status === "done" ? entry.translation : null;
+  const ref = speechId ? node => {
+    if (!node) return;
+    if (translated) zhSpeechViews.set(node, translated);
+    else zhSpeechViews.delete(node);
+  } : undefined;
+  return (0,Z.jsxs)(kind === "response" ? "div" : "span", { ref, className: kind === "response" ? "min-w-0" : "whitespace-normal", children: [
+    render(translated ?? text),
     (0,Z.jsx)("span", { className: kind === "response" ? "mt-2 inline-flex gap-2 text-xs text-muted-foreground" : "ml-2 inline-flex gap-2 text-xs text-muted-foreground", children: controls })
   ] });
 }
