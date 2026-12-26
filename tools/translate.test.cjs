@@ -84,6 +84,7 @@ test('官方中文用詞換成本專案的臺灣說法，一詞多義依上下�
     ['未配置用量来源。', '未設定用量來源。'],
     ['系统托盘', '系統匣'],
     ['检查提供商的状态', '檢查供應商的狀態'],
+    ['跳过代码块', '跳過程式碼區塊'],
     ['全宽', '滿版'],
     ['完整', '完整'],
     [' 字体', '名稱'],
@@ -101,6 +102,21 @@ test('官方中文用詞換成本專案的臺灣說法，一詞多義依上下�
     ['使用 `simlock --gateway token create`', '使用 `simlock --gateway token create`'],
     ['使用 `/会话/个中` 或 https://example.com/会话', '使用 `/会话/个中` 或 https://example.com/会话'],
   ]) assert.equal(convert(source), expected);
+});
+
+const patchedServer = process.env.T3_ZH_TEST_SERVER_ASAR ?? path.join(__dirname, '../builds/0.1.18/zh-release/server.asar');
+test('語音設定以臺灣繁中顯示語言名稱，其他語系仍使用原本的名稱', { skip: !fs.existsSync(patchedServer) }, () => {
+  const { readArchive } = require('./asarRewrite');
+  const archive = readArchive(patchedServer);
+  const [, entry] = archive.files.find(([p]) => /\/VoiceInputSetup-[\w-]{8}\.js$/.test(p));
+  const source = archive.read(entry).toString();
+  const expression = source.match(/new Intl\.DisplayNames\(\[[^\]]+\],\{type:`language`\}\)/)[0];
+  for (const t of ['zh', 'en', 'ja']) {
+    const labels = require('node:vm').runInNewContext(expression, { Intl, t });
+    const expected = new Intl.DisplayNames([t === 'zh' ? 'zh-TW' : t], { type: 'language' });
+    assert.equal(labels.of('en'), expected.of('en'));
+    assert.equal(labels.of('ja'), expected.of('ja'));
+  }
 });
 
 test('沒有核對過的跨詞誤配會停住並指出文字', () => {

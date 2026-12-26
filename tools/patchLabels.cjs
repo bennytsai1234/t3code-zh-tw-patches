@@ -10,7 +10,7 @@ const labels = JSON.parse(fs.readFileSync(path.join(__dirname, '../translations/
 const archive = readArchive(input), replacements = new Map();
 let total = 0;
 // Version-pinned modules; a missing one means the chunk names changed.
-const pinned = new Set(['ProviderModelPicker', 'SettingsPanels', 'ownerWindow', 'ChatView']);
+const pinned = new Set(['ProviderModelPicker', 'SettingsPanels', 'ownerWindow', 'ChatView', 'VoiceInputSetup']);
 for (const [file, entry] of archive.files) {
   if (!/\/client\/assets\/.*\.js$/.test(file) || /\/(?:dist-|chunk-|runtime-|index-|katex|cytoscape|mermaid)/.test(file)) continue;
   let src = archive.read(entry).toString('utf8');
@@ -58,12 +58,17 @@ for (const [file, entry] of archive.files) {
     }
     pinned.delete('ProviderModelPicker');
   }
+  const pinnedEdit = (from, text, message) => {
+    if (src.split(from).length !== 2) throw Error(message);
+    const start = src.indexOf(from);
+    edits.push({ start, end: start + from.length, text });
+  };
+  if (/\/VoiceInputSetup-DV6O3Dzy\.js$/.test(file)) {
+    // Intl resolves a bare zh to Simplified Chinese. Keep the stored locale and language IDs intact.
+    pinnedEdit('new Intl.DisplayNames([t],{type:`language`})', 'new Intl.DisplayNames([t===`zh`?`zh-TW`:t],{type:`language`})', '找不到語音設定的語言名稱。');
+    pinned.delete('VoiceInputSetup');
+  }
   if (/\/ownerWindow-yERPV0Qm\.js$/.test(file)) {
-    const pinnedEdit = (from, text, message) => {
-      if (src.split(from).length !== 2) throw Error(message);
-      const start = src.indexOf(from);
-      edits.push({ start, end: start + from.length, text });
-    };
     pinnedEdit('let{label:h}=m,g=n.provider===\x60codex\x60', 'let{label:zhOptionLabel}=m,h=zhDisplayLabel(zhOptionLabel),g=n.provider===\x60codex\x60', '找不到模型選項的最終顯示標籤。');
     // The helper returns the server's option label for the composer trigger, menu rows and summaries; display-only.
     pinnedEdit('return e.options.find(e=>e.id===r)?.label??', 'return zhDisplayLabel(e.options.find(e=>e.id===r)?.label)??', '找不到選項標籤的回傳位置。');
