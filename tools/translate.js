@@ -125,10 +125,11 @@ function catalogText(node) {
 // Official Simplified text to Taiwan usage. translations/taiwan-terms.json holds the corrections:
 // phrases  - Simplified text whose OpenCC dictionary match crosses a word boundary (`交并` in `提交并推送`)
 // reviewed - words the segmenter splits although the phrase conversion is right
+// fragments - standalone parts of rich messages, never substrings of other messages
 // terms    - converted words replaced by this project's wording; the longest match wins, so a longer key guards an exception
 function createTaiwanTextConverter() {
   const { ConverterFactory, Locale } = require("opencc-js/cn2t");
-  const { phrases, reviewed, terms } = JSON.parse(fs.readFileSync(path.join(__dirname, "../translations/taiwan-terms.json"), "utf8"));
+  const { phrases, reviewed, fragments, terms } = JSON.parse(fs.readFileSync(path.join(__dirname, "../translations/taiwan-terms.json"), "utf8"));
   const [simplified, ...rest] = Locale.from.cn;
   const from = [[Object.entries(phrases), ...simplified], ...rest];
   const toTraditional = ConverterFactory(from);
@@ -167,8 +168,8 @@ function createTaiwanTextConverter() {
   // Code spans and URLs stay as written.
   return text => text.split(/(\x60[^\x60]*\x60|https?:\/\/[^\s]+)/).map((part, i) => {
     if (i % 2) return part;
-    // Units and quotation marks can be separate parts of a rich message. Match
-    // those literally, never replace words inside a command or a placeholder.
+    if (part === text && Object.hasOwn(fragments, part)) return fragments[part];
+    // Units and quotation marks can be separate parts of a rich message.
     if (!/\p{Script=Han}/u.test(part)) return Object.hasOwn(terms, part) ? terms[part] : part;
     assertWordBoundaries(part);
     return applyTerms(toTaiwan(part));
