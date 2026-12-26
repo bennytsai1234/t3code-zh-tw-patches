@@ -1,1 +1,2 @@
 - feat/zh-tw-v0.1.18　準備 Windows 與 Linux 的 T3 Code 0.1.18 繁中補丁，完成隔離驗證，保留兩台現用版本。
+- fix/device-background-session　將裝置背景操作與投影分開，修正 Android 收起、斷線與移除時的清理，隔離驗證雙平台補丁。
