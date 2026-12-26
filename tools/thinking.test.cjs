@@ -12,6 +12,29 @@ const acorn = require('acorn');
 const walk = require('acorn-walk');
 const patchedServer = process.env.T3_ZH_TEST_SERVER_ASAR ?? path.join(__dirname, '../builds/0.1.18/zh-release/server.asar');
 
+test('成品的反白選單只接收引用與側聊，回覆仍有獨立的朗讀和跳段定位', { skip: !fs.existsSync(patchedServer) }, () => {
+  const archive = readArchive(patchedServer);
+  const timelines = archive.files.filter(([p]) => /\/client\/assets\/ReadOnlyThreadTimeline-[\w-]+\.js$/.test(p));
+  assert.equal(timelines.length, 1);
+  const source = archive.read(timelines[0][1]).toString('utf8');
+  const expression = source.match(/Es=(\([^;]*?\)&&vn\?\(0,Z\.jsx\)\(C1,\{isWorking:p,viewport:ii,threadRef:vn,[^;]*?\}\):null),/);
+  assert.ok(expression, '找不到反白選單');
+  const menu = (l, d) => vm.runInNewContext(expression[1], {
+    l, d, xr: { canRead: () => true }, vn: {}, p: false, ii: {}, u: 'shortcut',
+    C1: 'toolbar', Z: { jsx: (_, props) => props }
+  });
+  assert.equal(menu(undefined, undefined), null);
+  for (const [quote, chat] of [[true, true], [true, false], [false, true]]) {
+    const props = menu(quote, chat);
+    assert.ok(!('readFromHere' in props));
+    assert.equal(props.onCite, quote || undefined);
+    assert.equal(props.onAskInSideChat, chat || undefined);
+    assert.equal(props.getShortcutContext, 'shortcut');
+  }
+  assert.ok(source.includes('speechOffsets:x') && source.includes('speechId:x?o:void 0'));
+  assert.ok(source.includes('h=Bx(o,a,i)') && source.includes('ef.isReading(speechId)'));
+});
+
 const expandedEntryRenderer = 'g=f?(0,Z.jsx)(Tu,{className:`text-foreground`,text:f,cwd:i.markdownCwd,threadRef:i.threadRef??void 0,skills:i.skills,isStreaming:r,streamingId:n.id,headingLevelOffset:3,onUseArtifactTemplate:i.onUseArtifactTemplate,onImageExpand:i.onImageExpand,lineBreaks:!0}):';
 
 // Runs the route inserted in the built server module with stand-ins for the bundle names it borrows.

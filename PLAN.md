@@ -1,2 +1,1 @@
 - fix/device-background-session　將裝置背景操作與投影分開，修正 Android 收起、斷線與移除時的清理，隔離驗證雙平台補丁。
-- fix/hide-read-from-here　只移除反白選單的「從這裡朗讀」，保留一般朗讀與引用，更新兩台待安裝補丁。
