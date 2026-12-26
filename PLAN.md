@@ -1,0 +1,1 @@
+- feat/zh-tw-v0.1.18　準備 Windows 與 Linux 的 T3 Code 0.1.18 繁中補丁，完成隔離驗證，保留兩台現用版本。
