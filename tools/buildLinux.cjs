@@ -1,6 +1,5 @@
 // Builds the Linux x64 runtime (npm `t3` package) from the official executable and the Windows build.
-// The executable is a Node single-executable application whose server modules are embedded assets. The patched
-// server module replaces its asset at the same byte length, so the rest of the executable stays byte-identical.
+// Each patched Node SEA module replaces its asset at the same byte length. All other bytes stay identical.
 // The web client ships beside the executable and matches the Windows server.asar client, so it is taken from the
 // Windows zh-release.
 const fs = require('fs');
@@ -9,6 +8,7 @@ const crypto = require('crypto');
 const { spawnSync } = require('child_process');
 const { readClientFiles } = require('./asarRewrite');
 const { patchServer, fitLength } = require('./serverThinking.cjs');
+const { patchDeviceSchema, patchDeviceServer, patchDeviceSsh, patchDeviceRuntime } = require('./patchDevice.cjs');
 const { findAsset, serverKey } = require('./seaAsset.cjs');
 
 const [linuxOrig, windowsOrig, windowsRelease, destination] = process.argv.slice(2);
@@ -22,18 +22,27 @@ if ([linuxOrig, windowsOrig, windowsRelease].some(p => path.resolve(p) === outpu
 const exe = fs.readFileSync(path.join(linuxOrig, 't3'));
 if (sha256(exe) !== officialT3) throw Error(`t3 並非 ${supported} 的官方 Linux x64 執行檔；請勿以已修改的執行檔重複套用。`);
 
-const key = serverKey(exe);
-const { start, size, source } = findAsset(exe, key);
-function check(code) {
+const t3 = Buffer.from(exe);
+function check(key, code) {
   const result = spawnSync(process.execPath, ['--input-type=module', '--check'], { input: code, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
   if (result.status !== 0) throw Error(`${key}: ${result.stderr}`);
 }
-const patchedSource = patchServer(source, specifier => findAsset(exe, specifier.replace(/^\.\//, '')).source);
-check(patchedSource);
-const { src, removed } = fitLength(patchedSource, size);
-check(src);
-const patched = Buffer.from(src);
-if (patched.length !== size) throw Error('補丁後的伺服器模組長度不符。');
+function edit(key, transform) {
+  const { start, size, source } = findAsset(exe, key);
+  const patched = transform(source);
+  check(key, patched);
+  const { src, removed } = fitLength(patched, size);
+  check(key, src);
+  const bytes = Buffer.from(src);
+  if (bytes.length !== size) throw Error(`${key} 補丁後的模組長度不符。`);
+  bytes.copy(t3, start);
+  console.log(`伺服器模組 ${key}：移除 ${removed} 個 @__PURE__ 註記，長度維持 ${size} 位元組，通過 V8 語法檢查。`);
+}
+edit(serverKey(exe), source => patchServer(patchDeviceServer(source),
+  specifier => findAsset(exe, specifier.replace(/^\.\//, '')).source));
+edit('model-DXvw9MEl.mjs', patchDeviceSchema);
+edit('rawAsset-ZZY_I_6I.mjs', patchDeviceSsh);
+edit('runtimeLayer-DV-cKz0p.mjs', source => patchDeviceRuntime(source, 'linux'));
 
 // Client: the Linux files must match the Windows original before the Windows translation is used.
 const originalClient = readClientFiles(path.join(windowsOrig, 'server.asar'));
@@ -54,8 +63,6 @@ if (releaseClient.size !== originalClient.size) throw Error('Windows 補丁前�
 // Keep any previous build intact until both archives and their external assets have passed verification.
 fs.rmSync(output, { recursive: true, force: true });
 fs.mkdirSync(output, { recursive: true });
-const t3 = Buffer.from(exe);
-patched.copy(t3, start);
 fs.writeFileSync(path.join(output, 't3'), t3, { mode: 0o755 });
 const lines = [];
 for (const [r, buf] of [...releaseClient].sort(([a], [b]) => (a < b ? -1 : 1))) {
@@ -65,6 +72,5 @@ for (const [r, buf] of [...releaseClient].sort(([a], [b]) => (a < b ? -1 : 1))) 
 }
 fs.writeFileSync(path.join(output, 'SHA256SUMS'), `${sha256(t3)}  t3\n${lines.join('\n')}\n`);
 fs.writeFileSync(path.join(output, 'patch-manifest.json'), JSON.stringify({ version: supported, platform: 'linux-x64', upstreamCommit: '54edf6af83e7', official: { t3: officialT3 }, hashes: { t3: sha256(t3) } }, null, 2) + '\n');
-console.log(`伺服器模組 ${key}：移除 ${removed} 個 @__PURE__ 註記騰出空間，長度維持 ${size} 位元組，通過 V8 語法檢查。`);
 console.log(`前端：${linuxClient.length} 個檔案與 Windows 官方前端相同，已換成繁中版。`);
 console.log(`已建置 ${output}`);
