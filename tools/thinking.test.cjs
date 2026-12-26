@@ -12,43 +12,66 @@ const acorn = require('acorn');
 const walk = require('acorn-walk');
 const patchedServer = process.env.T3_ZH_TEST_SERVER_ASAR ?? path.join(__dirname, '../builds/0.1.18/zh-release/server.asar');
 
-test('成品以回覆字型決定灰框高度，等寬字、檔案連結和整段程式碼保留原本用途', { skip: !fs.existsSync(patchedServer) }, () => {
+test('成品的一般行內程式碼外框與回覆等高，保留等寬字、檔案連結及原有反白範圍', { skip: !fs.existsSync(patchedServer) }, () => {
   const archive = readArchive(patchedServer);
   function client(pattern) {
     const matches = archive.files.filter(([p]) => pattern.test(p));
     assert.equal(matches.length, 1);
     return archive.read(matches[0][1]).toString('utf8');
   }
+  function readFunction(source, name, context) {
+    const start = source.indexOf('function ' + name + '(');
+    assert.notEqual(start, -1, name);
+    const end = acorn.parseExpressionAt(source, start, { ecmaVersion: 'latest' }).end;
+    return vm.runInNewContext('(' + source.slice(start, end) + ')', context);
+  }
+  const parser = client(/\/client\/assets\/PierreEntryIcon-[\w-]+\.js$/);
   const markdown = client(/\/client\/assets\/ChatMarkdown-[\w-]+\.js$/);
-  const start = markdown.indexOf('function Z4(');
-  assert.notEqual(start, -1);
-  const end = acorn.parseExpressionAt(markdown, start, { ecmaVersion: 'latest' }).end;
-  const file = { filePath: 'example.ts' };
-  const render = vm.runInNewContext('(' + markdown.slice(start, end) + ')', {
-    Z: { c: () => [] }, Y: { jsx: (tag, props) => ({ tag, ...props }) },
-    W4: {}, X: { use: () => ({
-      inlineCodeFileLinkMetaByText: new Map([['example.ts', file]]), windowsDrivePaths: true,
-      fileLinkChip: target => target
-    }) },
-    pv: text => text, L1: () => null, Rt: () => null
+  const prepare = readFunction(parser, 'bk', { ZO: (node, tag) => node.tagName === tag });
+  const element = (tagName, ...children) => ({ type: 'element', tagName, properties: {}, children });
+  function inline(value, userMessage = false, parent = 'div') {
+    const text = { type: 'text', value };
+    const code = element('code', text);
+    prepare(element('div', element(parent, code)), { options: { extensions: { userMessage } } }, false, false);
+    assert.equal(code.children.length, 1);
+    return { code, text };
+  }
+  // A plain paragraph takes the static HTML path and never calls the file-link component.
+  const { code, text } = inline('const ready = true');
+  assert.equal(code.properties.dataInlineCode, '');
+  assert.equal(code.children[0].tagName, 'span');
+  assert.equal(code.children[0].children[0], text);
+  const ry = readFunction(markdown, 'ry', {
+    Jv: new Set(), ty: value => value, ny: value => value, ey: () => ({ name: 'data-inline-code' })
   });
-  const inline = children => render({
-    node: { properties: { dataInlineCode: '' } }, 'data-inline-code': '', dir: 'ltr', children
+  const htmlOf = readFunction(markdown, 'Qv', {
+    Xv: new WeakMap(), ry, Zv: readFunction(markdown, 'Zv', {})
   });
-  const text = 'const ready = true';
-  const code = inline(text);
-  assert.equal(code.tag, 'code');
-  assert.equal(code['data-inline-code'], '');
-  assert.equal(code.dir, 'ltr');
-  assert.equal(code.children.tag, 'span');
-  assert.equal(code.children.children, text);
-  assert.equal(inline('example.ts'), file);
-  assert.equal(render({ node: { properties: {} }, children: text }).children, text);
+  assert.equal(htmlOf(element('p', code), { variant: '0', staticElement: e => e }),
+    '<code data-inline-code=""><span>const ready = true</span></code>');
+  for (const [user, parent] of [[true, 'div'], [false, 'pre'], [false, 'a']]) {
+    const original = inline('sample', user, parent);
+    assert.equal(original.code.children[0], original.text);
+  }
+
+  // The file lookup and React renderer must both see the same path through the span.
+  const pathText = 'example.ts';
+  const file = { filePath: pathText };
+  const linked = inline(pathText).code;
+  assert.equal(readFunction(markdown, 'R2', {})(linked), pathText);
+  const X = { isValidElement: node => !!node?.props, use: () => ({
+    inlineCodeFileLinkMetaByText: new Map([[pathText, file]]), windowsDrivePaths: true,
+    fileLinkChip: target => target
+  }) };
+  const render = readFunction(markdown, 'Z4', {
+    Z: { c: () => [] }, X, W4: {}, pv: readFunction(markdown, 'pv', { X }), L1: () => null, Rt: () => null
+  });
+  assert.equal(render({ node: linked, children: { type: 'span', props: { children: pathText } } }), file);
   const html = client(/\/client\/index\.html$/);
   const style = html.match(/<style id="zh-response-code">([\s\S]*?)<\/style>/)?.[1];
   assert.ok(style, '缺少回覆行內程式碼樣式');
-  assert.match(style, /\[data-message-role="assistant"\] \.chat-markdown code\[data-inline-code\]\s*\{[^}]*font-family: inherit;[^}]*font-size: inherit;[^}]*border-block-width: 0;/);
-  assert.match(style, /code\[data-inline-code\] > span\s*\{[^}]*var\(--default-mono-font-family, monospace\)[^}]*vertical-align: middle;/);
+  assert.match(style, /\[data-message-role="assistant"\] \.chat-markdown code\[data-inline-code\]:has\(> span:only-child\)\s*\{[^}]*font-family: inherit;[^}]*font-size: inherit;[^}]*border-block-width: 0;/);
+  assert.match(style, /code\[data-inline-code\] > span:only-child\s*\{[^}]*var\(--default-mono-font-family, monospace\)[^}]*vertical-align: middle;/);
 });
 
 test('成品的反白選單只接收引用與側聊，回覆仍有獨立的朗讀和跳段定位', { skip: !fs.existsSync(patchedServer) }, () => {
