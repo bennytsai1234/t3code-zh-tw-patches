@@ -12,6 +12,45 @@ const acorn = require('acorn');
 const walk = require('acorn-walk');
 const patchedServer = process.env.T3_ZH_TEST_SERVER_ASAR ?? path.join(__dirname, '../builds/0.1.18/zh-release/server.asar');
 
+test('成品以回覆字型決定灰框高度，等寬字、檔案連結和整段程式碼保留原本用途', { skip: !fs.existsSync(patchedServer) }, () => {
+  const archive = readArchive(patchedServer);
+  function client(pattern) {
+    const matches = archive.files.filter(([p]) => pattern.test(p));
+    assert.equal(matches.length, 1);
+    return archive.read(matches[0][1]).toString('utf8');
+  }
+  const markdown = client(/\/client\/assets\/ChatMarkdown-[\w-]+\.js$/);
+  const start = markdown.indexOf('function Z4(');
+  assert.notEqual(start, -1);
+  const end = acorn.parseExpressionAt(markdown, start, { ecmaVersion: 'latest' }).end;
+  const file = { filePath: 'example.ts' };
+  const render = vm.runInNewContext('(' + markdown.slice(start, end) + ')', {
+    Z: { c: () => [] }, Y: { jsx: (tag, props) => ({ tag, ...props }) },
+    W4: {}, X: { use: () => ({
+      inlineCodeFileLinkMetaByText: new Map([['example.ts', file]]), windowsDrivePaths: true,
+      fileLinkChip: target => target
+    }) },
+    pv: text => text, L1: () => null, Rt: () => null
+  });
+  const inline = children => render({
+    node: { properties: { dataInlineCode: '' } }, 'data-inline-code': '', dir: 'ltr', children
+  });
+  const text = 'const ready = true';
+  const code = inline(text);
+  assert.equal(code.tag, 'code');
+  assert.equal(code['data-inline-code'], '');
+  assert.equal(code.dir, 'ltr');
+  assert.equal(code.children.tag, 'span');
+  assert.equal(code.children.children, text);
+  assert.equal(inline('example.ts'), file);
+  assert.equal(render({ node: { properties: {} }, children: text }).children, text);
+  const html = client(/\/client\/index\.html$/);
+  const style = html.match(/<style id="zh-response-code">([\s\S]*?)<\/style>/)?.[1];
+  assert.ok(style, '缺少回覆行內程式碼樣式');
+  assert.match(style, /\[data-message-role="assistant"\] \.chat-markdown code\[data-inline-code\]\s*\{[^}]*font-family: inherit;[^}]*font-size: inherit;[^}]*border-block-width: 0;/);
+  assert.match(style, /code\[data-inline-code\] > span\s*\{[^}]*var\(--default-mono-font-family, monospace\)[^}]*vertical-align: middle;/);
+});
+
 test('成品的反白選單只接收引用與側聊，回覆仍有獨立的朗讀和跳段定位', { skip: !fs.existsSync(patchedServer) }, () => {
   const archive = readArchive(patchedServer);
   const timelines = archive.files.filter(([p]) => /\/client\/assets\/ReadOnlyThreadTimeline-[\w-]+\.js$/.test(p));
