@@ -95,6 +95,10 @@ function harness(request, parser = fixtureTree, indexedDB) {
   vm.runInContext(read('response-markdown.inc.js') + '\n' + read('thinking-client.inc.js') + '\nthis.component = ZhThinking; this.prepare = zhPrepareResponse;', context);
   return {
     setReading(id) { reading = id; },
+    startAt(locate, sourceText, node) {
+      // The same selection the timeline passes to the read-aloud player.
+      return context.zhReadFromHere(locate, 'message', sourceText, node, 3);
+    },
     render(text, active = false, kind = 'response', speechId) {
       const result = context.component({ text, active, kind, speechId, threadId: 'thread-1', environmentId: 'env-1', render: t => t });
       while (effects.length) effects.shift()();
@@ -186,6 +190,34 @@ test('朗讀或暫停期間才完成的譯文等朗讀結束才顯示', async ()
   assert.equal(render(), source);
   h.setReading(null);
   assert.equal(render().props.children[0], translated(source));
+});
+
+test('播放前選取譯文「從這裡朗讀」對準原文同一行，選取原文則保留字詞位置', async () => {
+  for (const lineBreak of ['\n', '\r\n']) {
+    const english = ['The first paragraph has a detailed explanation of the next steps.', '', 'Read this paragraph next.'].join(lineBreak);
+    const chinese = ['第一段說明步驟。', '', '接著讀這一段。'].join(lineBreak);
+    const h = harness(async (...args) => ({
+      translation: args[3].replace(english.split(lineBreak)[0], '第一段說明步驟。').replace('Read this paragraph next.', '接著讀這一段。')
+    }), bundledParser);
+    const render = () => h.render(english, false, 'response', 'message');
+    render();
+    await h.settle();
+    const wrapper = {}, node = { parentNode: { parentNode: wrapper } };
+    const translated = render();
+    translated.props.ref(wrapper);
+    const locate = (id, markdown, target, offset) => {
+      assert.equal(id, 'message');
+      assert.equal(target, node);
+      assert.equal(offset, 3);
+      return markdown === chinese ? chinese.indexOf('讀這一段') : english.indexOf('paragraph next');
+    };
+    assert.equal(h.startAt(locate, english, node), english.indexOf('Read this'));
+    assert.equal(h.startAt(() => 2, english, node), 0);
+    assert.equal(h.startAt(() => null, english, node), null);
+    translated.props.children[1].props.children[0].props.onClick({ stopPropagation() {} });
+    render().props.ref(wrapper);
+    assert.equal(h.startAt(locate, english, node), english.indexOf('paragraph next'));
+  }
 });
 
 test('譯文破壞受保護格式時保留原文，不快取或自動重試，可手動重試', async () => {

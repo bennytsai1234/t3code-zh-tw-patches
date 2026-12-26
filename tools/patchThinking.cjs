@@ -59,6 +59,8 @@ edit(/\/client\/assets\/ReadOnlyThreadTimeline-MHu2wcTA\.js$/, src => {
       !src.includes('x=r.readAloudEnabled&&!c') || !src.includes('h=Bx(o,a,i)')) {
     throw Error('找不到回覆朗讀狀態或訊息識別碼。');
   }
+  // "Read from here" locates the selected text before playback switches the view to the original.
+  src = once(src, 'd=T_(u,l,s,c);ef.start(u,l,n,', 'd=zhReadFromHere(T_,u,l,s,c);ef.start(u,l,n,');
   src = thinking(src, '(0,Z.jsx)(Tu,{text:u,speechOffsets:x,renderInsights:!0,previewMarkdownFences:!0,cwd:S,agentDirectories:C,threadRef:w,isStreaming:T,streamingId:E,lineBreaks:D,skills:r.skills,headingLevelOffset:3,onUseArtifactTemplate:r.onUseArtifactTemplate,onRunShellCommand:r.onRunShellCommand,onImageExpand:r.onImageExpand,mediaSizes:n.message.mediaSizes})',
     { value: 'u', props: 'kind:"response",active:T,speechId:x?o:void 0,environmentId:w?.environmentId,threadId:w?.threadId' });
   return src + '\n' + read('thinking-request.inc.js') + '\n' + bundleMarkdownParser() + '\n' + read('response-markdown.inc.js') + '\n' + read('thinking-client.inc.js');
