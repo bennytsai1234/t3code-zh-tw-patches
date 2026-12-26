@@ -1,1 +1,2 @@
 - fix/device-background-session　將裝置背景操作與投影分開，修正 Android 收起、斷線與移除時的清理，隔離驗證雙平台補丁。
+- fix/align-inline-code　對齊回覆中的灰色程式碼框與朗讀底色，保留等寬字和當前字詞，更新兩台待安裝補丁。
