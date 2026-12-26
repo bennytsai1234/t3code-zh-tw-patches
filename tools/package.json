@@ -4,7 +4,7 @@
   "description": "Pinned Beta Traditional Chinese and thinking translation patches",
   "private": true,
   "scripts": {
-    "test": "node --test thinking.test.cjs thinking-request.test.cjs thinking-runtime.test.cjs response.test.cjs translate.test.cjs rename-client.test.cjs codex-usage.test.cjs"
+    "test": "node --test --test-timeout=30000 thinking.test.cjs thinking-request.test.cjs thinking-runtime.test.cjs response.test.cjs translate.test.cjs rename-client.test.cjs codex-usage.test.cjs device-client.test.cjs device-service.test.cjs device-tools.test.cjs"
   },
   "keywords": [],
   "author": "",

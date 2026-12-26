@@ -3,6 +3,7 @@ const path = require('path');
 const { spawnSync } = require('child_process');
 const { readArchive, writeArchive, once } = require('./asarRewrite');
 const { patchCodexUsage } = require('./patchCodexUsage.cjs');
+const { patchDeviceSchema, patchDeviceServer, patchDeviceRuntime, patchDevicePanel, patchDeviceStream } = require('./patchDevice.cjs');
 const { patchExpandedReasoningRenderer } = require('./patchThinkingRender.cjs');
 const { patchServer } = require('./serverThinking.cjs');
 const { bundleMarkdownParser } = require('./markdownParser.cjs');
@@ -21,8 +22,12 @@ function edit(pattern, transform) {
   replacements.set(p, Buffer.from(source));
 }
 edit(/^apps\/server\/dist\/CodexHomeLayout-DW8a7EJ-\.mjs$/, patchCodexUsage);
+edit(/^apps\/server\/dist\/src-6gDrsSmJ\.mjs$/, patchDeviceSchema);
+edit(/^apps\/server\/dist\/runtimeLayer-DqZL6Unq\.mjs$/, src => patchDeviceRuntime(src, 'windows'));
+edit(/\/client\/assets\/main-B7818G9c\.js$/, patchDevicePanel);
+edit(/\/client\/assets\/DeviceStreamView-DJ_uQi5U\.js$/, patchDeviceStream);
 // Translation route in the server module; modules it borrows from are read beside it.
-edit(/^apps\/server\/dist\/server-[\w-]+\.mjs$/, src => patchServer(src, specifier => {
+edit(/^apps\/server\/dist\/server-[\w-]+\.mjs$/, src => patchServer(patchDeviceServer(src), specifier => {
   const name = 'apps/server/dist/' + specifier.replace(/^\.\//, '');
   const entry = archive.files.find(([p]) => p.replace(/\\/g, '/').endsWith(name));
   if (!entry) throw Error(`找不到 ${name}`);
@@ -61,3 +66,4 @@ edit(/\/client\/assets\/ReadOnlyThreadTimeline-BCtL8Kp0\.js$/, src => {
 });
 writeArchive(input, output, replacements);
 console.log('思考與回覆翻譯：已修改後端、環境授權傳輸與顯示接點，通過 V8 語法檢查。');
+console.log('裝置：已套用背景操作、串流重連與工作階段清理，通過 V8 語法檢查。');
