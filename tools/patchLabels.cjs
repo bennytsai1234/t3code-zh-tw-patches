@@ -10,10 +10,12 @@ const labels = JSON.parse(fs.readFileSync(path.join(__dirname, '../translations/
 const archive = readArchive(input), replacements = new Map();
 let total = 0;
 // Version-pinned modules; a missing one means the chunk names changed.
-const pinned = new Set(['picker', 'utils', 'main', 'network', 'composer']);
+const pinned = new Set(['ProviderModelPicker', 'SettingsPanels', 'ownerWindow', 'ChatView']);
 for (const [file, entry] of archive.files) {
   if (!/\/client\/assets\/.*\.js$/.test(file) || /\/(?:dist-|chunk-|runtime-|index-|katex|cytoscape|mermaid)/.test(file)) continue;
   let src = archive.read(entry).toString('utf8');
+  const settings = /\/SettingsPanels-uGbboyGu\.js$/.test(file);
+  if (settings) pinned.delete('SettingsPanels');
   const ast = acorn.parse(src, { ecmaVersion: 'latest', sourceType: 'module' });
   const edits = [];
   walk.fullAncestor(ast, (node, _, ancestors) => {
@@ -39,14 +41,14 @@ for (const [file, entry] of archive.files) {
     const callee = src.slice(call.callee.start, call.callee.end);
     if (!/\.jsxs?\)?$/.test(callee)) return;
     const value = node.value;
-    if ((key === 'children' && /\/SettingsPanels-CFS-c8GM\.js$/.test(file) && ['Identifier', 'MemberExpression'].includes(value.type)) ||
+    if ((key === 'children' && settings && ['Identifier', 'MemberExpression'].includes(value.type)) ||
         (key !== 'children' && ['Identifier','MemberExpression'].includes(value.type)) ||
         (value.type === 'MemberExpression' && ['label', 'displayLabel', 'optionLabel', 'effortLabel', 'title', 'description'].includes(value.property.name))) {
       edits.push({ start: value.start, end: value.end, text: `zhDisplayLabel(${src.slice(value.start, value.end)})` });
     }
   });
   // These getters only turn selected items into the trigger and summary text, not option values.
-  if (/\/ProviderModelPicker-0X4E_b08\.js$/.test(file)) {
+  if (/\/ProviderModelPicker-CWMxNtgp\.js$/.test(file)) {
     const getters = [...src.matchAll(/function [\w$]+\(e\)\{return e\.(?:label|fullLabel)\}/g)];
     if (getters.length !== 4) throw Error('找不到模型選擇器的四個標籤函式。');
     for (const match of getters) {
@@ -54,9 +56,9 @@ for (const [file, entry] of archive.files) {
       const start = match.index + match[0].indexOf(value);
       edits.push({ start, end: start + value.length, text: `zhDisplayLabel(${value})` });
     }
-    pinned.delete('picker');
+    pinned.delete('ProviderModelPicker');
   }
-  if (/\/ownerWindow-C16ireSR\.js$/.test(file)) {
+  if (/\/ownerWindow-yERPV0Qm\.js$/.test(file)) {
     const pinnedEdit = (from, text, message) => {
       if (src.split(from).length !== 2) throw Error(message);
       const start = src.indexOf(from);
@@ -65,15 +67,13 @@ for (const [file, entry] of archive.files) {
     pinnedEdit('let{label:h}=m,g=n.provider===\x60codex\x60', 'let{label:zhOptionLabel}=m,h=zhDisplayLabel(zhOptionLabel),g=n.provider===\x60codex\x60', '找不到模型選項的最終顯示標籤。');
     // The helper returns the server's option label for the composer trigger, menu rows and summaries; display-only.
     pinnedEdit('return e.options.find(e=>e.id===r)?.label??', 'return zhDisplayLabel(e.options.find(e=>e.id===r)?.label)??', '找不到選項標籤的回傳位置。');
-    pinnedEdit('zh:\x60中文（简体）\x60', 'zh:\x60繁體中文\x60', '找不到官方中文語系標籤。');
+    pinnedEdit('zh:{native:\x60中文（简体）\x60,english:\x60Chinese (Simplified)\x60}', 'zh:{native:\x60繁體中文\x60,english:\x60Chinese (Traditional)\x60}', '找不到官方中文語系標籤。');
     // Traditional Chinese system locales fall back to the zh catalog, which the build converts to Taiwan usage.
-    pinnedEdit('return a||Lee.test(n)?a:t.find(e=>e.toLowerCase()===r)}', 'return a??t.find(e=>e.toLowerCase()===r)}', '找不到系統語系比對位置。');
-    pinnedEdit('language:L.pipe(W(j(\x60en\x60)))', 'language:L.pipe(W(j(\x60system\x60)))', '找不到用戶端的預設語系設定。');
-    pinned.delete('utils');
-    pinned.delete('main');
-    pinned.delete('network');
+    pinnedEdit('return a||Jee.test(n)?a:t.find(e=>e.toLowerCase()===r)}', 'return a??t.find(e=>e.toLowerCase()===r)}', '找不到系統語系比對位置。');
+    pinnedEdit('language:L.pipe(W(M(\x60en\x60)))', 'language:L.pipe(W(M(\x60system\x60)))', '找不到用戶端的預設語系設定。');
+    pinned.delete('ownerWindow');
   }
-  if (/\/ChatView-VAnpY6qP\.js$/.test(file)) {
+  if (/\/ChatView-C7QGXF8Z\.js$/.test(file)) {
     for (const [from, text] of [
       ['className:\x60max-w-24 truncate\x60,children:d}', 'className:\x60max-w-24 truncate\x60,children:zhDisplayLabel(d)}'],
       ['className:\x60max-w-24 truncate text-xs\x60,children:f}', 'className:\x60max-w-24 truncate text-xs\x60,children:zhDisplayLabel(f)}']
@@ -83,11 +83,11 @@ for (const [file, entry] of archive.files) {
       edits.push({ start, end: start + from.length, text });
     }
     // Heading of the model menu's effort column: the server's option label, e.g. "Effort".
-    const heading = 'context:\x60heading for reasoning effort levels\x60})),t[4]=s,t[5]=n,t[6]=c):c=t[6];let l;t[7]===c?l=t[8]:(l=(0,$.jsx)(\x60span\x60,{className:\x60text-muted-foreground\x60,children:c})';
+    const heading = 'context:\x60heading for reasoning effort levels\x60})),t[4]=s,t[5]=n,t[6]=c):c=t[6];let l;t[7]===c?l=t[8]:(l=(0,$.jsx)(\x60span\x60,{dir:\x60auto\x60,className:\x60max-w-2/3 shrink-0 truncate text-muted-foreground\x60,children:c})';
     if (src.split(heading).length !== 2) throw Error('找不到模型選單的思考程度欄標題。');
     const headingStart = src.indexOf(heading) + heading.length - 'children:c})'.length;
     edits.push({ start: headingStart, end: headingStart + 'children:c'.length, text: 'children:zhDisplayLabel(c)' });
-    pinned.delete('composer');
+    pinned.delete('ChatView');
   }
   if (!edits.length) continue;
   edits.sort((a,b) => b.start-a.start);

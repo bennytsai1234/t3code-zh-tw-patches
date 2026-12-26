@@ -134,7 +134,8 @@ function createTaiwanTextConverter() {
   const toTraditional = ConverterFactory(from);
   const toTaiwan = ConverterFactory(from, Locale.to.twp);
   const segmenter = new Intl.Segmenter("zh-Hans", { granularity: "word" });
-  const termPattern = new RegExp(Object.keys(terms).sort((a, b) => b.length - a.length).join("|"), "g");
+  const termPattern = new RegExp(Object.keys(terms).sort((a, b) => b.length - a.length)
+    .map(word => word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|"), "g");
 
   // A character that converts differently inside its own word means a dictionary phrase matched across words.
   function assertWordBoundaries(text) {
@@ -156,6 +157,7 @@ function createTaiwanTextConverter() {
 
   // An English replacement (`rebase`) is set off from the Chinese around it.
   const applyTerms = text => text.replace(termPattern, (word, at, all) => {
+    if (/\w$/.test(word) && /\w/.test(all[at + word.length] ?? "")) return word;
     const term = terms[word];
     if (!/^[\x20-\x7e]+$/.test(term)) return term;
     const isHan = char => /\p{Script=Han}/u.test(char ?? "");
@@ -164,7 +166,10 @@ function createTaiwanTextConverter() {
 
   // Code spans and URLs stay as written.
   return text => text.split(/(\x60[^\x60]*\x60|https?:\/\/[^\s]+)/).map((part, i) => {
-    if (i % 2 || !/\p{Script=Han}/u.test(part)) return part;
+    if (i % 2) return part;
+    // Units and quotation marks can be separate parts of a rich message. Match
+    // those literally, never replace words inside a command or a placeholder.
+    if (!/\p{Script=Han}/u.test(part)) return Object.hasOwn(terms, part) ? terms[part] : part;
     assertWordBoundaries(part);
     return applyTerms(toTaiwan(part));
   }).join("");
@@ -189,7 +194,7 @@ function translateCatalog(englishFile, chineseFile, dict, stats) {
     let translation = overrides.get(node);
     if (translation === undefined) {
       const text = catalogText(node);
-      if (!text || !/\p{Script=Han}/u.test(text)) return;
+      if (!text) return;
       const context = contextOf(ancestors, node).ctx;
       if (context === "key" || context === "ckey") return;
       translation = convert(text);

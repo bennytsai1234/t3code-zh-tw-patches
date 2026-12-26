@@ -50,6 +50,7 @@ test('簡轉繁不把跨詞的字誤認成成語或罕用詞', () => {
   const convert = createTaiwanTextConverter();
   for (const [source, expected] of [
     [' 个中有 ', ' 個中有 '],
+    [' 个中 ', ' 個中 '],
     [' 个旧版本', ' 個舊版本'],
     ['提交并推送到默认分支？', '提交並推送到預設分支？'],
     ['保存并发送 (', '儲存並傳送 ('],
@@ -81,6 +82,20 @@ test('官方中文用詞換成本專案的臺灣說法，一詞多義依上下�
     ['这会把该 pull request 的代码放到新的工作树中', '這會把該 pull request 的程式碼放到新的工作樹中'],
     [' 的代码', ' 的驗證碼'],
     ['未配置用量来源。', '未設定用量來源。'],
+    ['系统托盘', '系統匣'],
+    ['检查提供商的状态', '檢查供應商的狀態'],
+    ['全宽', '滿版'],
+    ['完整', '完整'],
+    ['上撤销此会话？', '上撤銷這個登入連線？'],
+    ['批准该代码', '核准該驗證碼'],
+    [' 个 token', ' 個權杖'],
+    [' token)', ' 個權杖)'],
+    [' token', ' 權杖'],
+    ['检查 tokenizer 与 token_count', '檢查 tokenizer 與 token_count'],
+    ['已使用 12 个 token。', '已使用 12 個權杖。'],
+    ['“', '「'],
+    ['”', '」'],
+    ['使用 `simlock --gateway token create`', '使用 `simlock --gateway token create`'],
     ['使用 `/会话/个中` 或 https://example.com/会话', '使用 `/会话/个中` 或 https://example.com/会话'],
   ]) assert.equal(convert(source), expected);
 });
