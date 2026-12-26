@@ -89,3 +89,32 @@ test('沒有核對過的跨詞誤配會停住並指出文字', () => {
   const convert = createTaiwanTextConverter();
   assert.throws(() => convert('旧表格'), /誤配詞語：「旧表格」轉成「舊錶格」/);
 });
+
+test('只改官方中文詞庫，其他語言即使和專案譯詞撞字也保留原文', async () => {
+  const asar = require('@electron/asar');
+  const { execFileSync } = require('node:child_process');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 't3zh-catalog-test-'));
+  try {
+    const source = path.join(dir, 'source'), prefix = 'apps/server/dist/client/assets/';
+    const assets = path.join(source, prefix), dict = path.join(dir, 'dict');
+    fs.mkdirSync(assets, { recursive: true });
+    fs.mkdirSync(dict);
+    fs.writeFileSync(path.join(dict, '01.json'), JSON.stringify({ Agent: '代理' }));
+    const catalog = text => 'var a=`' + text + '`,b={abcdef0123456789:a};export{b as default,a as abcdef0123456789};';
+    for (const lang of ['en', 'zh', 'pl', 'pt-BR']) {
+      fs.writeFileSync(path.join(assets, lang + '-12345678.js'), catalog(lang === 'zh' ? '智能体' : 'Agent'));
+    }
+    fs.writeFileSync(path.join(assets, 'en-abcdefgh.js'), 'var e=`Agent`;export{e as default};');
+    fs.writeFileSync(path.join(assets, 'ui-abcd1234.js'), 'render({children:`Agent`})');
+    const input = path.join(dir, 'original.asar'), output = path.join(dir, 'patched.asar');
+    await asar.createPackage(source, input);
+    execFileSync(process.execPath, [path.join(__dirname, 'apply.js'), input, output, dict]);
+    const read = name => asar.extractFile(output, prefix + name + '.js').toString();
+    assert.match(read('zh-12345678'), /代理/);
+    for (const lang of ['en', 'pl', 'pt-BR']) assert.equal(read(lang + '-12345678'), catalog('Agent'), lang);
+    assert.equal(read('en-abcdefgh'), 'var e=`Agent`;export{e as default};');
+    assert.match(read('ui-abcd1234'), /代理/);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
