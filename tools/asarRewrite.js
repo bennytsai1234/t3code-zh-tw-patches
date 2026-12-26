@@ -13,11 +13,11 @@ function integrity(buf) {
   return { algorithm: "SHA256", hash: crypto.createHash("sha256").update(buf).digest("hex"), blockSize: BLOCK, blocks };
 }
 
-function listFiles(node, prefix, out) {
+function listFiles(node, prefix, out, includeUnpacked = false) {
   for (const [name, entry] of Object.entries(node.files)) {
     const p = prefix ? prefix + "/" + name : name;
-    if (entry.files) listFiles(entry, p, out);
-    else if (!entry.link && !entry.unpacked) out.push([p, entry]);
+    if (entry.files) listFiles(entry, p, out, includeUnpacked);
+    else if (!entry.link && (includeUnpacked || !entry.unpacked)) out.push([p, entry]);
   }
   return out;
 }
@@ -28,6 +28,24 @@ function readArchive(file) {
   const base = 8 + headerSize;
   const read = (entry) => data.subarray(base + Number(entry.offset), base + Number(entry.offset) + entry.size);
   return { header, files: listFiles(header, "", []), read };
+}
+
+// The Linux client is a complete directory. Large files (fonts, Wasm, etc.) may
+// live beside the Windows archive, but only entries declared in its header belong here.
+function readClientFiles(file) {
+  const { header, read } = readArchive(file);
+  const prefix = "apps/server/dist/client/";
+  const client = new Map();
+  for (const [p, entry] of listFiles(header, "", [], true)) {
+    if (!p.startsWith(prefix)) continue;
+    const data = entry.unpacked ? asar.extractFile(file, p) : read(entry);
+    if (entry.unpacked && (data.length !== entry.size ||
+        crypto.createHash("sha256").update(data).digest("hex") !== entry.integrity?.hash)) {
+      throw Error(`外部前端檔案校驗失敗：${p}`);
+    }
+    client.set(p.slice(prefix.length), data);
+  }
+  return client;
 }
 
 // Rename one file in place, keeping its position in the directory listing.
@@ -91,4 +109,4 @@ function once(src, from, to) {
   return src.replace(from, () => to);
 }
 
-module.exports = { readArchive, writeArchive, once };
+module.exports = { readArchive, readClientFiles, writeArchive, once };

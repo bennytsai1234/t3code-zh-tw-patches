@@ -10,15 +10,15 @@ const { serverNames, fitLength } = require('./serverThinking.cjs');
 const { readArchive } = require('./asarRewrite');
 const acorn = require('acorn');
 const walk = require('acorn-walk');
-const patchedServer = process.env.T3_ZH_TEST_SERVER_ASAR ?? path.join(__dirname, '../builds/0.1.17/zh-release/server.asar');
+const patchedServer = process.env.T3_ZH_TEST_SERVER_ASAR ?? path.join(__dirname, '../builds/0.1.18/zh-release/server.asar');
 
-const expandedEntryRenderer = 'g=f?(0,Z.jsx)(ol,{className:`text-foreground`,text:f,cwd:i.markdownCwd,threadRef:i.threadRef??void 0,skills:i.skills,isStreaming:r,streamingId:n.id,headingLevelOffset:3,onUseArtifactTemplate:i.onUseArtifactTemplate,onImageExpand:i.onImageExpand,lineBreaks:!0}):';
+const expandedEntryRenderer = 'g=f?(0,Z.jsx)(Tu,{className:`text-foreground`,text:f,cwd:i.markdownCwd,threadRef:i.threadRef??void 0,skills:i.skills,isStreaming:r,streamingId:n.id,headingLevelOffset:3,onUseArtifactTemplate:i.onUseArtifactTemplate,onImageExpand:i.onImageExpand,lineBreaks:!0}):';
 
 // Runs the route inserted in the built server module with stand-ins for the bundle names it borrows.
 function serverRoute() {
   const archive = readArchive(patchedServer);
   const read = name => archive.read(archive.files.find(([p]) => p === name)[1]).toString('utf8');
-  const [file] = archive.files.find(([p]) => /^apps\/server\/dist\/server-[\w-]+\.mjs$/.test(p));
+  const [file] = archive.files.find(([p]) => /^apps\/server\/dist\/server\.mjs$/.test(p));
   const source = read(file);
   const { names } = serverNames(source, specifier => read('apps/server/dist/' + specifier.slice(2)));
   const ast = acorn.parse(source, { ecmaVersion: 'latest', sourceType: 'module', allowHashBang: true });
@@ -76,7 +76,8 @@ function harness(request, indexedDB) {
     zhMarkdown: { parse: text => ({ type: 'root', children: [{ type: 'text', position: { start: { offset: 0 }, end: { offset: text.length } } }] }) },
     zhTranslateRequest: request,
     zhThinkingRegistryContext: {},
-    $: { useContext: () => null, useState: initial => [initial, () => {}], useReducer: () => [0, () => {}], useEffect: effect => effects.push(effect) },
+    $: { useContext: () => null, useSyncExternalStore: (_, snapshot) => snapshot(),
+      useState: initial => [initial, () => {}], useReducer: () => [0, () => {}], useEffect: effect => effects.push(effect) },
     Z: { jsx: (type, props) => ({ type, props }), jsxs: (type, props) => ({ type, props }) }
   });
   vm.runInContext(fs.readFileSync(path.join(__dirname, 'response-markdown.inc.js'), 'utf8') + '\n' + fs.readFileSync(path.join(__dirname, 'thinking-client.inc.js'), 'utf8') + '\nthis.component = ZhThinking;', context);
@@ -225,6 +226,6 @@ test('展開的思考正文進入翻譯元件，並以原 Markdown renderer 顯�
   const patched = patchExpandedReasoningRenderer(`function o1(){${expandedEntryRenderer}null}`);
   assert.ok(patched.includes('g=f?(n.itemType===`reasoning`?(0,Z.jsx)(ZhThinking,{text:f,active:r,'));
   assert.ok(patched.includes('environmentId:i.threadRef?.environmentId,threadId:i.threadRef?.threadId'));
-  assert.ok(patched.includes('render:text=>(0,Z.jsx)(ol,{className:`text-foreground`,text,'));
-  assert.ok(patched.includes('}):(0,Z.jsx)(ol,{className:`text-foreground`,text:f,'));
+  assert.ok(patched.includes('render:text=>(0,Z.jsx)(Tu,{className:`text-foreground`,text,'));
+  assert.ok(patched.includes('}):(0,Z.jsx)(Tu,{className:`text-foreground`,text:f,'));
 });
