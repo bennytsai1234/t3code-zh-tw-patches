@@ -12,6 +12,7 @@
 2. `patchThinking.cjs`：後端翻譯路由（`thinking-server.inc.js`，借用內建的語音轉錄整理產生譯文，不改供應商程式），由 `serverThinking.cjs` 插在伺服器模組的 OTLP traces 路由旁（與 Linux 共用）；前端附加環境請求（`thinking-runtime.inc.js`）、等待連線與請求（`thinking-request.inc.js`）、正文 Markdown 保護（`response-markdown.inc.js`，用 `markdownParser.cjs` 從 `package.json` 鎖定的套件打包的 CommonMark＋GFM 解析器，不借用官方前端；建置最後確認介面翻譯步驟沒改到它）、顯示元件與本機快取（`thinking-client.inc.js`），再換掉五個思考顯示接點（展開工作記錄的那個在 `patchThinkingRender.cjs`）與 AI 回覆正文接點。
    朗讀回覆期間暫時顯示原文。移植時核對訊息識別碼和朗讀狀態，保留播放中點選跳段。反白選單只移除「從這裡朗讀」，保留引用與側聊。
    同一步驟用 `patchCodexUsage.cjs` 修正 Windows 的 Codex 用量查詢條件。移植時核對初次載入與重新整理仍共用該判斷，並保留自訂端點的顯示。
+   裝置行為由 `patchDevice.cjs` 處理。Windows 的 `patchThinking.cjs` 和 Linux 的 `buildLinux.cjs` 分別定位工具參數、伺服器、裝置服務與 SSH 啟動腳本。兩平台共用相同前端。移植時依下方「裝置補丁驗證」核對接點與實際套件。
 3. `apply.js`：介面翻譯，規則見下方「翻譯規則」。專案翻譯表沒有對應譯文的官方中文句子，由 `translate.js` 的 `createTaiwanTextConverter` 簡轉繁，桌面外殼共用；補正與臺灣用詞放在 `translations/taiwan-terms.json`。
 4. `patchLabels.cjs`：模型選項等標籤只在 React 最後顯示時翻譯，不改選項值。
 5. `renameClient.cjs`：依改完的內容把前端模組全部換新檔名，並更新互相引用與 `.vite/manifest.json`。伺服器讓瀏覽器把清單裡的檔案快取一年，沿用官方檔名會一直看到舊譯文。
@@ -22,6 +23,13 @@
 ### Linux 伺服器
 
 `node tools/buildLinux.cjs <linux-orig> <windows-orig> <windows-zh-release> <輸出>` 要先有 Windows 建置。Linux 的 `t3` 是 Node 單一執行檔，伺服器的每個模組各是一個內嵌資源，以檔名為鍵（`seaAsset.cjs` 找出位置），分塊與壓縮後的名稱都和 Windows 不同。`serverThinking.cjs` 不寫死名稱：路由用到的名稱從 OTLP traces 路由讀出，其餘從伺服器模組匯入的模組中找宣告並匯出它的那一個，另加 `import` 借用，所以兩個平台走同一段程式。改完從模組尾端刪掉等量的 `/* @__PURE__ */` 註記、補空白，長度不變，執行檔其他位元不動。`readClientFiles` 同時讀取程式包內的前端和清單指定的 `server.asar.unpacked` 外部資源，核對外部檔案的大小與 SHA256。Linux 前端與 Windows 官方前端逐檔相同才沿用 Windows 的 zh-release。安裝與還原用 `installLinux.cjs`，在 Linux 電腦上執行，用法見 README。
+
+### 裝置補丁驗證
+
+1. 用 `device_open`、`DeviceService.shutdownWithLaunchers`、`DeviceHubOperations.boot` 和 `agent-start` 定位兩平台的模組。核對 `show` 為選用布林值，預設只建立本對話的控制權。面板初始資料和後續更新都要過濾背景連線，服務內的控制權與閒置回收仍使用完整清單。保留手動開啟及 `show: true`。前端從 `autoShowFloatingPreview` 與 `No video received from the device` 核對收起與重連，保留瀏覽器預覽和權限檢查。
+2. 對照上游 `apps/server/src/device/deviceToolVersions.json`。目前使用 `agent-device@0.22.0` 和 `expo-device-hub@0.26.1`。`deviceTools.cjs` 只在 T3 啟動的工具和其背景程序內載入。核對工具接點唯一，不修改已安裝的套件、全域 Node 設定或其他工作階段。檢查本機、SSH 啟動參數，並保留 Windows 原有的視窗處理。
+3. 在隔離目錄放兩份工具副本，分別保留 `agent-device/node_modules/agent-device` 和 `expo-device-hub/node_modules/expo-device-hub` 及各自相依套件，把 `T3_ZH_DEVICE_TOOLS` 指向這兩個目錄的共同上層。`bash tools/rebuild-release.sh` 會以原版前端及建置後的伺服器測試，未提供工具副本時只略過相依的測試。核對完整裝置驗收沒有略過項目。
+4. 單獨執行 `npm test --prefix tools` 時另設 `T3_ZH_DEVICE_CLIENT` 指向原版 `client`，`T3_ZH_DEVICE_RUNTIME` 指向含已修補 `t3` 和同版原廠 `node_modules` 的隔離副本，`T3_ZH_TEST_SERVER_ASAR` 指向建置後的 Windows `server.asar`。使用空白的 `HOME` 和 `T3CODE_HOME`。測試以記憶體替身提供裝置、時間與連線，不需連真機或開啟偵錯橋接器。
 
 ## 移植到新版
 

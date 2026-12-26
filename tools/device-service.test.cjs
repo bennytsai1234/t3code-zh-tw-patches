@@ -363,7 +363,10 @@ integration('拒絕存取、格式錯誤或關閉未確認不能當作成功', a
     };
     await assert.rejects(
       c.run(r.releaseAgentDeviceSession(http, { baseUrl: 'http://test.invalid', token: 'test' })('sample')),
-      { _tag: 'DeviceOperationError' }
+      {
+        _tag: 'DeviceOperationError',
+        message: [401, 403].includes(status) ? /denied.*access/i : /did not confirm the close/i,
+      }
     );
     assert.equal(n, expected);
   }

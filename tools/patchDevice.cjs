@@ -7,10 +7,12 @@ function patchDeviceSchema(src) {
   const bool = src.match(/shutdown:(\w+)\((\w+)\.annotate\(\{description:`Also turn it off\. Default false\.`/);
   if (!bool) throw Error('找不到裝置開關的選用布林型別。');
   src = once(src, host + '})', host + ',show:' + bool[1] + '(' + bool[2] +
-    '.annotate({description:"Show the device only if the user asks to watch or needs to take over. Default false."}))})');
-  // Do not tell the caller to repeat an operation unless the daemon really did not confirm it.
+    '.annotate({description:"Show for viewing or takeover."}))})');
+  // Rejecting credentials and losing a connection require different actions. Never echo a raw response.
   return once(src, 'request_failed:`Could not communicate with device support. Try refreshing devices.`',
-    'request_failed:this.operation===`close`?`Device support did not confirm the close. Reconnect and retry closing this device.`:' +
+    'request_failed:this.operation===`close`?[401,403].includes(this.cause?.response?.status)?' +
+    '`Denied. Check device access.`:' +
+    '`Device support did not confirm the close. Retry.`:' +
     '`Could not communicate with device support. Try refreshing devices.`');
 }
 
@@ -19,7 +21,7 @@ function patchDeviceServer(src) {
   src = once(src, 'deviceId:o.id,platform:o.platform},{workspaceRoot:yield*',
     'deviceId:o.id,platform:o.platform},{background:e.show!==!0,workspaceRoot:yield*');
   src = once(src, "Boots it if needed and shows it in the user's Device panel.",
-    'Boots it if needed. Runs in the background unless `show` is true.');
+    'Boots it if needed. Default background. Set `show` only when the user asks to watch or needs to take over.');
   src = once(src, 'The user is watching ${e.name} (${e.version}) in the Device panel.',
     'Connected to ${e.name} (${e.version}).');
   src = once(src, "what is open in this thread's Device panel", 'which devices are open in this thread');

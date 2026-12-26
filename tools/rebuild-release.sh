@@ -32,5 +32,11 @@ tar -xzf "$temp/$linux" -C "$temp/linux" --strip-components=1
 npm ci --prefix "$root/tools" --cache "$temp/npm"
 node "$root/tools/build.cjs" "$temp/win/resources" "$out/windows-x64"
 node "$root/tools/buildLinux.cjs" "$temp/linux" "$temp/win/resources" "$out/windows-x64" "$out/linux-x64"
-T3_ZH_TEST_SERVER_ASAR="$out/windows-x64/server.asar" npm test --prefix "$root/tools"
+# Exercise the patched SEA with the release's native dependencies, never an installed environment.
+mkdir "$temp/device-runtime" "$temp/test-home"
+ln -s "$out/linux-x64/t3" "$temp/device-runtime/t3"
+ln -s "$temp/linux/node_modules" "$temp/device-runtime/node_modules"
+HOME="$temp/test-home" T3CODE_HOME="$temp/test-home/.t3" \
+  T3_ZH_TEST_SERVER_ASAR="$out/windows-x64/server.asar" T3_ZH_DEVICE_CLIENT="$temp/linux/client" \
+  T3_ZH_DEVICE_RUNTIME="$temp/device-runtime" npm test --prefix "$root/tools"
 printf 'Windows 與 Linux x64 補丁已建置：%s\n' "$out"
