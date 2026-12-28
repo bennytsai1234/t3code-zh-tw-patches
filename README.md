@@ -40,6 +40,22 @@ node tools/build.cjs builds/0.1.18/orig builds/0.1.18/zh-release
 
 安裝工具不會停止任何程序。它檢查已安裝版本與輸出雜湊，覆寫後再次核對兩份程式包；安裝期間在記憶體保留原檔，複製或校驗失敗時還原，不建立備份目錄。要恢復官方版本，關閉 T3 Code 後重新執行同版本的官方安裝檔。
 
+### 從舊版升級
+
+已安裝舊版時，用 `tools/upgrade.ps1` 一次完成備份、升級官方版與套用補丁。先把官方 `T3-Code-<版本>-x64.exe` 與 `latest.yml` 放在 `builds/<版本>/dl`，補丁成品放在 `builds/<版本>/zh-release`。儲存工作、完全關閉 T3 Code，在它以外的 PowerShell 視窗執行：
+
+```powershell
+.\tools\upgrade.ps1 -Build .\builds\0.1.18
+```
+
+T3 Code 還開著、檔案校驗不符或磁碟空間不足時會停下，不變更任何檔案。備份放在 `builds/<版本>/backup-<舊版本>-<時間>`，包含程式、對話資料庫與設定，不含登入憑證與附件。完成後會重新開啟 T3 Code。要換回升級前的狀態：
+
+```powershell
+.\tools\upgrade.ps1 -Restore .\builds\0.1.18\backup-<舊版本>-<時間>
+```
+
+還原會一併換回升級前的對話資料，升級後新增的對話移到備份資料夾裡的 `replaced-<時間>` 保留。確認新版正常後可自行刪除備份。
+
 官方自動更新會用原版覆蓋補丁，用 T3 Code 內建的環境變數固定版本：
 
 ```powershell
