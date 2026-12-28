@@ -23,7 +23,8 @@ function Copy-Tree([string]$From, [string]$To) {
   if ($LASTEXITCODE -ge 8) { throw "複製失敗（robocopy $LASTEXITCODE）：$From" }
 }
 function Get-InstalledVersion { (Get-Item -LiteralPath (Join-Path $InstallDir $exeName)).VersionInfo.ProductVersion -replace '^(\d+\.\d+\.\d+).*', '$1' }
-function Start-T3Code { if (!$NoLaunch) { Start-Process -FilePath (Join-Path $InstallDir $exeName) } }
+# 直接啟動會連上這個視窗的主控台，關掉視窗時 T3 Code 會跟著結束；交給檔案總管開啟，等同點捷徑。
+function Start-T3Code { if (!$NoLaunch) { Start-Process -FilePath "$env:windir\explorer.exe" -ArgumentList "`"$(Join-Path $InstallDir $exeName)`"" } }
 
 if ([bool]$Build -eq [bool]$Restore) { throw '請指定 -Build <builds\版本> 或 -Restore <備份資料夾>，擇一使用。' }
 # 官方安裝中途失敗時程式資料夾可能已不存在，還原仍要能執行。
