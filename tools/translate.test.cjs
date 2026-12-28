@@ -143,7 +143,7 @@ test('只改官方中文詞庫，其他語言即使和專案譯詞撞字也保�
     const input = path.join(dir, 'original.asar'), output = path.join(dir, 'patched.asar');
     await asar.createPackage(source, input);
     execFileSync(process.execPath, [path.join(__dirname, 'apply.js'), input, output, dict]);
-    const read = name => asar.extractFile(output, prefix + name + '.js').toString();
+    const read = name => asar.extractFile(output, path.normalize(prefix + name + '.js')).toString();
     assert.match(read('zh-12345678'), /代理/);
     for (const lang of ['en', 'pl', 'pt-BR']) assert.equal(read(lang + '-12345678'), catalog('Agent'), lang);
     assert.equal(read('en-abcdefgh'), 'var e=`Agent`;export{e as default};');
