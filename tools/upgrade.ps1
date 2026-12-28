@@ -26,7 +26,8 @@ function Get-InstalledVersion { (Get-Item -LiteralPath (Join-Path $InstallDir $e
 function Start-T3Code { if (!$NoLaunch) { Start-Process -FilePath (Join-Path $InstallDir $exeName) } }
 
 if ([bool]$Build -eq [bool]$Restore) { throw '請指定 -Build <builds\版本> 或 -Restore <備份資料夾>，擇一使用。' }
-$InstallDir = (Resolve-Path -LiteralPath $InstallDir).Path
+# 官方安裝中途失敗時程式資料夾可能已不存在，還原仍要能執行。
+$InstallDir = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($InstallDir).TrimEnd('\')
 $DataDir = (Resolve-Path -LiteralPath $DataDir).Path
 if (!$Restore -and !(Test-Path -LiteralPath (Join-Path $InstallDir $exeName))) { throw '找不到已安裝的 T3 Code (Beta)。請使用 -InstallDir 指定安裝目錄。' }
 Assert-Closed
@@ -67,9 +68,17 @@ foreach ($name in 'app.asar', 'server.asar') {
 
 $old = Get-InstalledVersion
 $saved = @($database + $settings | ForEach-Object { Join-Path $DataDir $_ } | Where-Object { Test-Path -LiteralPath $_ })
-$need = (Get-ChildItem -LiteralPath $InstallDir -Recurse -File | Measure-Object Length -Sum).Sum + ($saved | Get-Item | Measure-Object Length -Sum).Sum
-$drive = Get-PSDrive -Name (Split-Path $Build -Qualifier).TrimEnd(':')
-if ($drive.Free -lt $need + 5GB) { throw ('磁碟空間不足，備份需要 {0:N1} GB。未變更任何檔案。' -f ($need / 1GB)) }
+$appSize = (Get-ChildItem -LiteralPath $InstallDir -Recurse -File | Measure-Object Length -Sum).Sum
+$need = $appSize + ($saved | Get-Item | Measure-Object Length -Sum).Sum
+# 備份、安裝位置與安裝檔的暫存可能在不同磁碟；在同一顆時合併計算，每顆另留 2 GB。
+$required = @{}
+foreach ($use in @($Build, $need), @($InstallDir, $appSize), @([IO.Path]::GetTempPath(), (2 * $appSize))) {
+  $required[(Split-Path $use[0] -Qualifier).TrimEnd(':').ToUpperInvariant()] += $use[1]
+}
+foreach ($name in $required.Keys) {
+  $wanted = $required[$name] + 2GB
+  if ((Get-PSDrive -Name $name).Free -lt $wanted) { throw ('{0} 槽空間不足，需要 {1:N1} GB。未變更任何檔案。' -f $name, ($wanted / 1GB)) }
+}
 $backup = Join-Path $Build "backup-$old-$(Get-Date -Format yyyyMMddHHmmss)"
 Write-Host ('備份 {0} 的程式與對話資料（{1:N1} GB）…' -f $old, ($need / 1GB))
 Copy-Tree $InstallDir (Join-Path $backup 'app')

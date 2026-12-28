@@ -48,7 +48,7 @@ node tools/build.cjs builds/0.1.18/orig builds/0.1.18/zh-release
 .\tools\upgrade.ps1 -Build .\builds\0.1.18
 ```
 
-T3 Code 還開著、檔案校驗不符或磁碟空間不足時會停下，不變更任何檔案。備份放在 `builds/<版本>/backup-<舊版本>-<時間>`，包含程式、對話資料庫與設定，不含登入憑證與附件。完成後會重新開啟 T3 Code。要換回升級前的狀態：
+T3 Code 還開著、檔案校驗不符，或備份、安裝與暫存所在的任一磁碟空間不足時會停下，不變更任何檔案。備份放在 `builds/<版本>/backup-<舊版本>-<時間>`，包含程式、對話資料庫與設定，不含登入憑證與附件。完成後會重新開啟 T3 Code。要換回升級前的狀態：
 
 ```powershell
 .\tools\upgrade.ps1 -Restore .\builds\0.1.18\backup-<舊版本>-<時間>
