@@ -1,6 +1,7 @@
 // Rewrite an asar archive in place-style: keep the header layout (incl. unpacked
 // flags), replace contents of selected files, recompute offsets and integrity.
 const fs = require("fs");
+const path = require("path");
 const crypto = require("crypto");
 const asar = require("@electron/asar");
 
@@ -38,7 +39,8 @@ function readClientFiles(file) {
   const client = new Map();
   for (const [p, entry] of listFiles(header, "", [], true)) {
     if (!p.startsWith(prefix)) continue;
-    const data = entry.unpacked ? asar.extractFile(file, p) : read(entry);
+    // extractFile splits on the platform separator; archive paths always use "/".
+    const data = entry.unpacked ? asar.extractFile(file, path.normalize(p)) : read(entry);
     if (entry.unpacked && (data.length !== entry.size ||
         crypto.createHash("sha256").update(data).digest("hex") !== entry.integrity?.hash)) {
       throw Error(`外部前端檔案校驗失敗：${p}`);

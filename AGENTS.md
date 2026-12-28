@@ -30,7 +30,7 @@
 1. 用 `device_open`、`DeviceService.shutdownWithLaunchers`、`DeviceHubOperations.boot` 和 `agent-start` 定位兩平台的模組。核對 `show` 為選用布林值，預設只建立本對話的控制權。面板初始資料和後續更新都要過濾背景連線，服務內的控制權與閒置回收仍使用完整清單。保留手動開啟及 `show: true`。前端從 `autoShowFloatingPreview` 與 `No video received from the device` 核對收起與重連，保留瀏覽器預覽和權限檢查。
 2. 對照上游 `apps/server/src/device/deviceToolVersions.json`。目前使用 `agent-device@0.22.0` 和 `expo-device-hub@0.26.1`。`deviceTools.cjs` 只在 T3 啟動的工具和其背景程序內載入。核對工具接點唯一，不修改已安裝的套件、全域 Node 設定或其他工作階段。檢查本機、SSH 啟動參數，並保留 Windows 原有的視窗處理。
 3. 在隔離目錄放兩份工具副本，分別保留 `agent-device/node_modules/agent-device` 和 `expo-device-hub/node_modules/expo-device-hub` 及各自相依套件，把 `T3_ZH_DEVICE_TOOLS` 指向這兩個目錄的共同上層。`bash tools/rebuild-release.sh` 會以原版前端及建置後的伺服器測試，未提供工具副本時只略過相依的測試。核對完整裝置驗收沒有略過項目。
-4. 單獨執行 `npm test --prefix tools` 時另設 `T3_ZH_DEVICE_CLIENT` 指向原版 `client`，`T3_ZH_DEVICE_RUNTIME` 指向含已修補 `t3` 和同版原廠 `node_modules` 的隔離副本，`T3_ZH_TEST_SERVER_ASAR` 指向建置後的 Windows `server.asar`。使用空白的 `HOME` 和 `T3CODE_HOME`。測試以記憶體替身提供裝置、時間與連線，不需連真機或開啟偵錯橋接器。
+4. 單獨執行 `npm test --prefix tools` 時另設 `T3_ZH_DEVICE_CLIENT` 指向原版 `client`，`T3_ZH_DEVICE_RUNTIME` 指向含已修補 `t3` 和同版原廠 `node_modules` 的隔離副本，`T3_ZH_TEST_SERVER_ASAR` 指向建置後的 Windows `server.asar`。使用空白的 `HOME` 和 `T3CODE_HOME`。測試以記憶體替身提供裝置、時間與連線，不需連真機或開啟偵錯橋接器。`device-service.test.cjs` 會載入 Linux 原生套件，在 Windows 上要改到 WSL 執行，其餘測試可直接在 Windows 跑。
 
 ## 移植到新版
 
@@ -58,4 +58,4 @@
 
 ## 安裝到使用者的程式
 
-使用者平常開著 T3 Code，正式安裝前先通知並等使用者關閉程式。Linux 伺服器重啟會中斷進行中的對話，先確認 `systemctl --user status t3code` 底下沒有代理程序在跑，再重啟。升級時使用者要先執行同版本的官方安裝檔，`install.ps1` 會檢查已安裝版本。
+使用者平常開著 T3 Code，正式安裝前先通知並等使用者關閉程式。Linux 伺服器重啟會中斷進行中的對話，先確認 `systemctl --user status t3code` 底下沒有代理程序在跑，再重啟。Windows 升級用 `tools/upgrade.ps1`，它依序備份、執行官方安裝檔並呼叫 `install.ps1`，用法與還原方式見 README。使用者若在 T3 Code 裡與助手對話，關閉程式會中斷對話，把指令交給使用者在外部視窗執行。
