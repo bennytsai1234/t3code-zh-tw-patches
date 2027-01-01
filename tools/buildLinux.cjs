@@ -10,6 +10,7 @@ const { readClientFiles } = require('./asarRewrite');
 const { patchServer, fitLength } = require('./serverThinking.cjs');
 const { patchDeviceSchema, patchDeviceServer, patchDeviceSsh, patchDeviceRuntime } = require('./patchDevice.cjs');
 const { findAsset, serverKey } = require('./seaAsset.cjs');
+const { patchDelegateQuota } = require('./patchDelegateQuota.cjs');
 
 const [linuxOrig, windowsOrig, windowsRelease, destination] = process.argv.slice(2);
 if (!destination) throw Error('Usage: node tools/buildLinux.cjs <linux-orig> <windows-orig> <windows-zh-release> <output-directory>');
@@ -42,7 +43,7 @@ edit(serverKey(exe), source => patchServer(patchDeviceServer(source),
   specifier => findAsset(exe, specifier.replace(/^\.\//, '')).source));
 edit('model-DXvw9MEl.mjs', patchDeviceSchema);
 edit('rawAsset-ZZY_I_6I.mjs', patchDeviceSsh);
-edit('runtimeLayer-DV-cKz0p.mjs', source => patchDeviceRuntime(source, 'linux'));
+edit('runtimeLayer-DV-cKz0p.mjs', source => patchDelegateQuota(patchDeviceRuntime(source, 'linux'), 'linux'));
 
 // Client: the Linux files must match the Windows original before the Windows translation is used.
 const originalClient = readClientFiles(path.join(windowsOrig, 'server.asar'));

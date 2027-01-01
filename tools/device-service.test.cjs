@@ -8,6 +8,7 @@ const { pathToFileURL } = require('node:url');
 const { tmpdir } = require('node:os');
 const { webcrypto } = require('node:crypto');
 const { Script } = require('node:vm');
+const { unpackRuntime } = require('./testRuntime.cjs');
 const { deviceImport } = require('./deviceTools.cjs');
 const { setTimeout: wait } = require('node:timers/promises');
 const runtime = process.env.T3_ZH_DEVICE_RUNTIME;
@@ -18,20 +19,7 @@ if (runtime) {
   let folder, closeScope;
   before(async () => {
     folder = fs.mkdtempSync(path.join(tmpdir(), 't3-device-service-'));
-    const exe = fs.readFileSync(path.join(runtime, 't3'));
-    const raw = exe.toString('latin1');
-    // Each SEA asset has two little-endian lengths, for its key and contents.
-    for (const match of raw.matchAll(/\.mjs/g)) {
-      const key = raw.slice(match.index - 100, match.index + 4).match(/[\w-]+\.mjs$/)?.[0];
-      if (!key) continue;
-      const offset = match.index + 4 - key.length - 8;
-      if (exe.readBigUInt64LE(offset) !== BigInt(key.length)) continue;
-      const start = offset + 16 + key.length;
-      const length = Number(exe.readBigUInt64LE(start - 8));
-      assert.ok(start + length <= exe.length);
-      fs.writeFileSync(path.join(folder, key), exe.subarray(start, start + length));
-    }
-    fs.symlinkSync(path.resolve(runtime, 'node_modules'), path.join(folder, 'node_modules'), 'dir');
+    unpackRuntime(runtime, folder);
     const load = (name) => import(pathToFileURL(path.join(folder, name)));
     const layer = 'runtimeLayer-DV-cKz0p.mjs';
     fs.appendFileSync(
