@@ -3,6 +3,7 @@ const path = require('path');
 const { spawnSync } = require('child_process');
 const { readArchive, writeArchive, once } = require('./asarRewrite');
 const { patchCodexUsage } = require('./patchCodexUsage.cjs');
+const { patchDelegateQuota } = require('./patchDelegateQuota.cjs');
 const { patchDeviceSchema, patchDeviceServer, patchDeviceSsh, patchDeviceRuntime, patchDevicePanel, patchDeviceStream } = require('./patchDevice.cjs');
 const { patchExpandedReasoningRenderer } = require('./patchThinkingRender.cjs');
 const { patchServer } = require('./serverThinking.cjs');
@@ -24,7 +25,7 @@ function edit(pattern, transform) {
 edit(/^apps\/server\/dist\/CodexManagedErrors-DnCdW60-\.mjs$/, patchCodexUsage);
 edit(/^apps\/server\/dist\/settings-BKXS4M28\.mjs$/, patchDeviceSchema);
 edit(/^apps\/server\/dist\/rawAsset-8wogqrpV\.mjs$/, patchDeviceSsh);
-edit(/^apps\/server\/dist\/runtimeLayer-JFlj00pm\.mjs$/, src => patchDeviceRuntime(src, 'windows'));
+edit(/^apps\/server\/dist\/runtimeLayer-JFlj00pm\.mjs$/, src => patchDelegateQuota(patchDeviceRuntime(src, 'windows'), 'windows'));
 edit(/\/client\/assets\/PierreEntryIcon-DWjsIoyw\.js$/, patchDevicePanel);
 edit(/\/client\/assets\/DeviceStreamView-Tn3k2RN6\.js$/, patchDeviceStream);
 // Translation route in the server module; modules it borrows from are read beside it.
